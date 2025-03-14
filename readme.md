@@ -10,3 +10,15 @@ Data folder on BIOP server:
 
 	MAC: smb:///sv-nas1.rcp.epfl.ch/ptbiop-raw/public/pauline.mermillod_PTBIOP/gan-for-annotations
 
+
+# Tittre
+
+## sous-titre
+
+### sous-sou-titre
+
+A groovy script to segement nuclei [Model_depending_annotations](scripts\Model_depending_annotations.groovy)
+
+This is terminal with biop-desktop running : 
+
+![a terminal screenhoot](resources/running_biop-desktop.png)
