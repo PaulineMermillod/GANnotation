@@ -22,7 +22,7 @@ if (entry.containsMetadata("channel")) {
 
 // make a directory
 def dir = Projects.getBaseDirectory( getProject() )
-def save_dir = new File (dir , "myOutputLabel")
+def save_dir = new File (dir , "myOutputLabel_git")
 save_dir.mkdir()
 
 annots = getAnnotationObjects()
