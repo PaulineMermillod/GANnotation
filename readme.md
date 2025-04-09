@@ -14,7 +14,7 @@ Data folder on BIOP server:
 # 1. Data curation
 
 * Dataset : HeLa cells #157, acquired on PE-Operetta
-* Path : On WilyKat : \\InSilico_Channels_DL\20210412_Romain_timelapse\TimeLapse2\20210904_TL2__2021-04-09T17_14_09-Measurement 1\Images\
+* Path : On WilyKat : `\\InSilico_Channels_DL\20210412_Romain_timelapse\TimeLapse2\20210904_TL2__2021-04-09T17_14_09-Measurement 1\Images\`
 * Extraction of 150 images with Operetta importer
 * Downsample : 1
 * Timepoint : 42
@@ -33,21 +33,48 @@ Data folder on BIOP server:
 # 2. Make annotations
 
 * On Cellpose, with different methods :
-	> by hand (Cellpose wand tool)
-	> with SAM (Meta's Segment anything model)
-	> with StarDist
+	- by hand (Cellpose wand tool)
+	- with SAM (Meta's Segment anything model)
+	- with StarDist
+
+* QuPath script to only annotate image with metadata "StarDist" : [Labeling_for_stardist_annotations.groovy](scripts/Labeling_for_stardist_annotations.groovy) 
 
 Visual comparaison of annotations quality : 
 
-![visual_comparaison_annotation_methods](resources/visual_comparaison_annotation_methods.tif)
+![visual_comparaison_annotation_methods](resources/visual_comparaison_annotation_methods.png)
 
-* recording annotation time and save it in images's metadatas
+* record annotation time and save it in images's metadatas
+* upload on OMERO
+* use Pivotable to make graph 
+[...]
+
+# 3. Compare models
+
+* Fine-tune model "nuclei" from CellPose with the set of SAM annotated images 
+* QuPath script to run a model on images regarding their metadata : [Model_depending_annotations](scripts/Model_depending_annotations.groovy)
+
+## 3.1 MIC
 
 
 
-### sous-sou-titre
+
+
+
+
+
+
+
+### code presentation
+
+```	java
+import mypackage
+```
+
+### hypertext link
 
 A groovy script to segement nuclei [Model_depending_annotations](scripts\Model_depending_annotations.groovy)
+
+### import image 
 
 This is terminal with biop-desktop running : 
 
