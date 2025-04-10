@@ -1,1 +1,11 @@
+### VS Code ###
+.vscode/
+.history/
+*.vsix
+
+*.log
+*.env
+*.history
+__pycache__/
+
 data/
