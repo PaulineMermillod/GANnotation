@@ -224,6 +224,7 @@ def IPA (imp, imageName, image_wpr, user_client){
 		imgB.show()
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 		def combImp = IJ.getImage();
+		combImp = combImp.resize(512, 256, "none");
 		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/train/${globalIndex}.tif");
 		
 		//cleaning
