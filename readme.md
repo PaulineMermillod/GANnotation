@@ -56,6 +56,46 @@ Visual comparaison of annotations quality :
 ## 3.1 MIC
 
 
+# 4. Train model with Pix2pix
+
+## 4.1 clone repository
+
+* clone the [CycleGAN and pix2pix](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix) Github repository which is the Pytorch version of [Pix2pix](https://github.com/phillipi/pix2pix) and is under active development
+
+## 4.2 train & test pix2pix with façades dataset
+
+Tuto on [Github](https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix)
+
+* Download facades pix2pix dataset :
+``` python
+bash ./datasets/download_pix2pix_dataset.sh facades
+```
+
+* Train the model:
+``` python
+python train.py --dataroot ./datasets/facades --name facades_pix2pix --model pix2pix --direction BtoA
+```
+
+* Test the model :
+```python
+python test.py --dataroot ./datasets/facades --name facades_pix2pix --model pix2pix --direction BtoA
+```
+The model will be save here : ./checkpoints/facades_pix2pix
+The test results will be saved to a html file here: ./results/facades_pix2pix/test_latest/index.html. 
+
+## 4.3 Build the dataset to run our own pix2pix model
+
+The groovy script [save_images_+_split_and_merge.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/save_images_+_split_and_merge.groovy?ref_type=heads) create a dataset the same way than facades dataset:
+
+This script : 
+1) Ask OMERO for images and objects without downloading them
+2) Select wanted channel
+3) Set B&C to avoid clipping (=loss of information when changing image type)
+4) Change image type from 16 bits to RGB
+5) Export mask image thanks to Rois2Labels plugin
+6) Split image and mask in 9 squares (2160/3 = 720)
+7) Combine them
+8) Save them
 
 
 
