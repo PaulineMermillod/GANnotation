@@ -176,7 +176,7 @@ def IPA (imp, imageName, image_wpr, user_client){
 	
 	IJ.run("Make Substack...", "channels=5");
 	def substack = IJ.getImage();
-	IJ.run(substack, "Fire", "");
+	IJ.run(substack, "biop-12colors", "");
 	IJ.resetMinAndMax(substack);
 	IJ.run(substack, "RGB Color", "");
 	def rgbstack = IJ.getImage();
@@ -211,13 +211,13 @@ def IPA (imp, imageName, image_wpr, user_client){
 		rgbstack.setRoi(roi)
 		IJ.run(rgbstack, "Duplicate...", "title=${globalIndex}_A.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/data/train/trainA/${globalIndex}_A.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/trainA/${globalIndex}_A.tif")
 
 		//image B
 		labels.setRoi(roi);
 		IJ.run(labels, "Duplicate...", "title=${globalIndex}_B.tif");
 		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/data/train/trainB/${globalIndex}_B.tif");
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/trainB/${globalIndex}_B.tif");
 		
 		//combine
 		imgA.show()
@@ -225,7 +225,7 @@ def IPA (imp, imageName, image_wpr, user_client){
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 		def combImp = IJ.getImage();
 		combImp = combImp.resize(512, 256, "none");
-		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/train/${globalIndex}.tif");
+		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/train/${globalIndex}.tif");
 		
 		//cleaning
 		imgA.close()
