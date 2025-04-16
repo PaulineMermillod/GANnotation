@@ -195,9 +195,12 @@ def IPA (imp, imageName, image_wpr, user_client){
 	IJ.selectWindow(rgbstack.getTitle())
 	cs.run(Rois2Labels.class, true).get()
 	def labels = IJ.getImage();
-	//set all labels images to 8-bit because some are loaded in 16-bit
-	IJ.run(labels, "8-bit", "");
-	IJ.setRawThreshold(labels, 1, 255);
+	//check bit depht to avoid loss of ROI selection
+	if (labels.getBitDepth()=="8") {
+		IJ.setRawThreshold(labels, 1, 255);
+	}else if(labels.getBitDepth()=="16") {
+		IJ.setRawThreshold(labels, 1, 65535)
+	}
 	IJ.run(labels, "Convert to Mask", "");
 	IJ.run(labels, "RGB Color", "");
 
@@ -235,6 +238,6 @@ def IPA (imp, imageName, image_wpr, user_client){
 
 	}
 	
-	//cleaning
+	//cleaning*/
 
 	}
