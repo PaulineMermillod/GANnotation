@@ -195,6 +195,8 @@ def IPA (imp, imageName, image_wpr, user_client){
 	IJ.selectWindow(rgbstack.getTitle())
 	cs.run(Rois2Labels.class, true).get()
 	def labels = IJ.getImage();
+	//set all labels images to 8-bit because some are loaded in 16-bit
+	IJ.run(labels, "8-bit", "");
 	IJ.setRawThreshold(labels, 1, 255);
 	IJ.run(labels, "Convert to Mask", "");
 	IJ.run(labels, "RGB Color", "");
