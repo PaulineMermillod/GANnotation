@@ -175,10 +175,11 @@ def IPA (imp, imageName, image_wpr, user_client){
 	H = Y / 3;
 	id = image_wpr.getId()
 	
+	//select channel here
 	IJ.run("Make Substack...", "channels=5");
 	def substack = IJ.getImage();
 	//Change the lookup table here
-	IJ.run(substack, "Fire", "");
+	//IJ.run(substack, "Gray", "");
 	IJ.resetMinAndMax(substack);
 	//pix2pix only support RGB images
 	IJ.run(substack, "RGB Color", "");
@@ -196,9 +197,9 @@ def IPA (imp, imageName, image_wpr, user_client){
 	cs.run(Rois2Labels.class, true).get()
 	def labels = IJ.getImage();
 	//check bit depht to avoid loss of ROI selection
-	if (labels.getBitDepth()=="8") {
+	if (labels.getBitDepth()==8) {
 		IJ.setRawThreshold(labels, 1, 255);
-	}else if(labels.getBitDepth()=="16") {
+	}else if(labels.getBitDepth()==16) {
 		IJ.setRawThreshold(labels, 1, 65535)
 	}
 	IJ.run(labels, "Convert to Mask", "");
@@ -216,22 +217,23 @@ def IPA (imp, imageName, image_wpr, user_client){
 		rgbstack.setRoi(roi)
 		IJ.run(rgbstack, "Duplicate...", "title=${globalIndex}_A.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/trainA/${globalIndex}_A.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/data/trainA/${globalIndex}_A.tif")
 
 		//image B
 		labels.setRoi(roi);
 		IJ.run(labels, "Duplicate...", "title=${globalIndex}_B.tif");
 		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/trainB/${globalIndex}_B.tif");
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/data/trainB/${globalIndex}_B.tif");
 		
 		//combine
 		imgA.show()
 		imgB.show()
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 		def combImp = IJ.getImage();
-		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/train/${globalIndex}_${id}.tif");
-		combImp = combImp.resize(512, 256, "none");
-		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/train/train/resize/${globalIndex}.tif");
+		//IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/${globalIndex}_${id}.tif");
+		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/${globalIndex}.tif");
+		//combImp = combImp.resize(512, 256, "none");
+		//IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/resize/${globalIndex}.tif");
 		combImp.show()
 		
 		//cleaning

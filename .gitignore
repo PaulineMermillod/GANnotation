@@ -8,6 +8,7 @@
 *.history
 __pycache__/
 
-data/
 /cellpose/
 /datasets/
+
+WIP*
