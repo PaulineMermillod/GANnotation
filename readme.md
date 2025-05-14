@@ -41,7 +41,7 @@ Data folder on BIOP server:
 
 Visual comparaison of annotations quality : 
 
-![visual_comparaison_annotation_methods](resources/visual_comparaison_annotation_methods.png)
+![visual_comparaison_annotation_methods](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/visual_comparaison_annotation_methods.png)
 
 * record annotation time and save it in images's metadatas
 * upload on OMERO
@@ -56,7 +56,7 @@ Visual comparaison of annotations quality :
 ## 3.1 MIC
 
 
-# 4. Train model with Pix2pix
+# 4. Generate artificials images with Pix2pix
 
 ## 4.1 clone repository
 
@@ -85,17 +85,34 @@ The test results will be saved to a html file here: ./results/facades_pix2pix/te
 
 ## 4.3 Build the dataset to run our own pix2pix model
 
-The groovy script [save_images_+_split_and_merge.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/save_images_+_split_and_merge.groovy?ref_type=heads) create a dataset the same way than facades dataset:
+The groovy script [pix2pix_dataset_from_omero.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/pix2pix_dataset_from_omero.groovy?ref_type=heads) create two datasets : one to train a pix2pix model (the same way than facades dataset), the other to train the corresponding Cellpose model.
 
 This script : 
 1) Ask OMERO for images and objects without downloading them
 2) Select wanted channel
 3) Set B&C to avoid clipping (=loss of information when changing image type)
-4) Change image type from 16 bits to RGB
+4) Change image type from 16 bits to RGB (only for pix2pix)
 5) Export mask image thanks to Rois2Labels plugin
 6) Split image and mask in 9 squares (2160/3 = 720)
 7) Combine them
 8) Save them
+
+/!\ to run locally, pix2pix require images in 256x256 pixels
+
+Example of dataset you need tp have at the end : 
+
+
+![alt text](image-4.png)
+
+## 4.4 Generate artificial images with pix2pix model
+
+First, we need to generate artificial masks with [kartoffel_generator.imj](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/kartoffel_generator.ijm?ref_type=heads), then the pix2pix model will generate artificial microscopy images from the masks.
+
+![alt text](image-2.png)
+
+
+
+
 
 
 
