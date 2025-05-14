@@ -197,10 +197,10 @@ def IPA (imp, imageName, image_wpr, user_client){
 	cs.run(Rois2Labels.class, true).get()
 	def labels = IJ.getImage();
 	//check bit depht to avoid loss of ROI selection
-	if (labels.getBitDepth()==8) {
-		IJ.setRawThreshold(labels, 1, 255);
-	}else if(labels.getBitDepth()==16) {
-		IJ.setRawThreshold(labels, 1, 65535)
+	if (mask_image.getBitDepth()==8) {
+		IJ.setRawThreshold(mask_image, 1, 255);
+	}else if(mask_image.getBitDepth()==16) {
+		IJ.setRawThreshold(mask_image, 1, 65535)
 	}
 	IJ.run(labels, "Convert to Mask", "");
 	IJ.run(labels, "RGB Color", "");
