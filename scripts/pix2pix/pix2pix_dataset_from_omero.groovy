@@ -11,7 +11,7 @@ import ij.WindowManager
 //OMERO
 
 #@String(label="Username") USERNAME
-#@String(label="Password", style='password', persist=false) PASSWORD
+#@String(label="Password", style='password', persist=true) PASSWORD
 #@String(label="Object to process", choices={"image","dataset","project","well","plate","screen"}) object_type
 #@Long(label="Object ID", value=119273) id
 #@Boolean(label="Show images", value=false) showImages
