@@ -111,6 +111,11 @@ def processProject( user_client, project_wpr ){
 		processDataset(user_client , dataset_wpr)
 	}
 }
+/*
+size = map.size()
+int sample = Math.ceil((percent / 100.0) * size)
+println sample
+*/
 
 
 def IPA (imp, imageName, image_wpr, user_client, hashmap){
