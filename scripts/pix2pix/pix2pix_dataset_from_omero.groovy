@@ -50,15 +50,6 @@ if (user_client.isConnected()){
 			case "project":
 				processProject(user_client, user_client.getProject(id))
 				break
-			case "well":
-				processWell(user_client, user_client.getWells(id))
-				break
-			case "plate":
-				processPlate(user_client, user_client.getPlates(id))
-				break
-			case "screen":
-				processScreen(user_client, user_client.getScreens(id))
-				break
 		}
 		println "Importation in FIJI of "+object_type+", id "+id+": DONE !"
 		
@@ -118,53 +109,6 @@ def processDataset( user_client, dataset_wpr){
 def processProject( user_client, project_wpr ){
 	project_wpr.getDatasets().each{ dataset_wpr ->
 		processDataset(user_client , dataset_wpr)
-	}
-}
-
-
-/**
- * Import all images from a well in Fiji
- * 
- * inputs
- * 		user_client : OMERO client
- * 		well_wpr_list : OMERO wells
- * 
- * */
-def processWell(user_client, well_wpr_list){		
-	well_wpr_list.each{ well_wpr ->				
-		well_wpr.getWellSamples().each{			
-			processImage(user_client, it.getImage())		
-		}
-	}	
-}
-
-
-/**
- * Import all images from a plate in Fiji
- * 
- * inputs
- * 		user_client : OMERO client
- * 		plate_wpr_list : OMERO plates
- * 
- * */
-def processPlate(user_client, plate_wpr_list){
-	plate_wpr_list.each{ plate_wpr ->	
-		processWell(user_client, plate_wpr.getWells(user_client))
-	}
-}
-
-
-/**
- * Import all images from a screen in Fiji
- * 
- * inputs
- * 		user_client : OMERO client
- * 		screen_wpr_List : OMERO screens
- * 
- * */
-def processScreen(user_client, screen_wpr_list){
-	screen_wpr_list.each{ screen_wpr ->	
-		processPlate(user_client, screen_wpr.getPlates())
 	}
 }
 
