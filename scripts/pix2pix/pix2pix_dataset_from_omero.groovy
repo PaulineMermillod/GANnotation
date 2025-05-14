@@ -5,6 +5,7 @@ import fr.igred.omero.roi.*
 import ch.epfl.biop.ij2command.Rois2Labels
 import ij.IJ
 import ij.ImagePlus
+import ij.process.ImageProcessor
 import ij.WindowManager	
 
 //OMERO
@@ -28,6 +29,7 @@ import ij.WindowManager
 host = "omero-server.epfl.ch"
 port = 4064
 globalIndex = 0
+map = new HashMap<>() //key = global index, value = imageId_i
 
 Client user_client = new Client()
 user_client.connect(host, port, USERNAME, PASSWORD.toCharArray())
@@ -69,6 +71,8 @@ if (user_client.isConnected()){
 	println "Not able to connect to "+host
 }
 
+println map
+println map.size()
 
 /**
  * Display image metadata and import the image in Fiji
@@ -81,7 +85,7 @@ if (user_client.isConnected()){
 def processImage(user_client, image_wpr){
 	def imageName = image_wpr.getName()
 	def imp = image_wpr.toImagePlus(user_client)
-	IPA(imp, imageName, image_wpr, user_client)
+	IPA(imp, imageName, image_wpr, user_client, map)
 	
 	
 }
@@ -165,12 +169,13 @@ def processScreen(user_client, screen_wpr_list){
 }
 
 
-def IPA (imp, imageName, image_wpr, user_client){
+def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	IJ.run("Close All", "")
 	imp.show()
 	rm.reset()
-	X = imp.getWidth();
-	Y = imp.getHeight();
+	ds = 0.4 //downscale factor
+	X = imp.getWidth() * ds;
+	Y = imp.getHeight() * ds;
 	W = X / 3;
 	H = Y / 3;
 	id = image_wpr.getId()
@@ -204,42 +209,101 @@ def IPA (imp, imageName, image_wpr, user_client){
 	}
 	IJ.run(labels, "Convert to Mask", "");
 	IJ.run(labels, "RGB Color", "");
+	def listId = save4pix2pix (imgRGB, mask_image, ds, hashmap)
+	
+	save4cellpose (img16bit, label_image, ds, listId)
 
+}
+
+def save4pix2pix(img, mask_image, ds_factor, hashmap){
+	downscaleImages(img, ds_factor)
+	def ds_img = IJ.getImage();
+	downscaleImages(mask_image, ds_factor)
+	def ds_maskimg = IJ.getImage();
+	def listId = []//will contain the number of crop per image at each itteration
+	
 	for (i = 0; i < 9; i++) {
-		globalIndex++
+
 		X = Math.floor(i % 3) * W;
 		Y = Math.floor(i / 3) * H;
 		
 		// CRéer une annotation rectangle
-		Roi roi = new Roi(X, Y, W, H);
-		
-		//image A
-		rgbstack.setRoi(roi)
-		IJ.run(rgbstack, "Duplicate...", "title=${globalIndex}_A.tif")
-		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/data/trainA/${globalIndex}_A.tif")
+		Roi square = new Roi(X, Y, W, H);
 
-		//image B
-		labels.setRoi(roi);
-		IJ.run(labels, "Duplicate...", "title=${globalIndex}_B.tif");
+		//mask_image
+		ds_maskimg.setRoi(square);
+		IJ.run(ds_maskimg, "Duplicate...", "title=${globalIndex}_B.tif");
 		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/data/trainB/${globalIndex}_B.tif");
 		
+		//check if crop contain enough nuclei
+		ImageProcessor ip = imgB.getProcessor()
+		int[] histogram = ip.getHistogram()
+		int whitePixels = histogram[255] // Nombre de pixels blancs (valeur 255)
+		if (whitePixels < 2500) {
+			continue
+		}
+		listId.add(i)
+		globalIndex++
+		hashmap.put(globalIndex,"${id}_${i}")
+		
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/B/${globalIndex}_B.tif");
+		
+		//image
+		ds_img.setRoi(square)
+		IJ.run(ds_img, "Duplicate...", "title=${globalIndex}_A.tif")
+		def imgA = IJ.getImage()
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/A/${globalIndex}_A.tif")
+
 		//combine
 		imgA.show()
 		imgB.show()
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
-		def combImp = IJ.getImage();
-		//IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/${globalIndex}_${id}.tif");
-		IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/train/${globalIndex}.tif");
-		//combImp = combImp.resize(512, 256, "none");
-		//IJ.saveAs(combImp, "Tiff", "/home/biop/local/repo_GAN/data/resize/${globalIndex}.tif");
-		combImp.show()
+		def combImg = IJ.getImage();
+		IJ.saveAs(combImg, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/train/${globalIndex}.tif");
+		combImg.show()
 		
-		//cleaning
-
+		imgA.close()
+		imgB.close()
 	}
 	
-	//cleaning*/
+	return listId
+}
 
+def save4cellpose(img, label_img, ds_factor, listId){
+	downscaleImages(img, ds_factor)
+	def ds_img = IJ.getImage();
+	
+	downscaleImages(label_img, ds_factor)
+	def ds_labelimg = IJ.getImage();
+	
+	for (i = 0; i < listId.size(); i++) {
+		def index = listId.get(i)
+		//int nbitt = Math.floor(index +1)
+		X = Math.floor(index % 3) * W;
+		Y = Math.floor(index/ 3) * H;
+		
+		// CRéer une annotation rectangle
+		Roi square = new Roi(X, Y, W, H);
+		
+		//image
+		ds_img.setRoi(square)
+		IJ.run(ds_img, "Duplicate...", "title=${id}_${index}.tif")
+		def imgA = IJ.getImage()
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/training/Cellpose project/8_/cellpose-training/train/${id}_${index}.tif")
+
+		//label_image
+		ds_labelimg.setRoi(square);
+		IJ.run(ds_labelimg, "Duplicate...", "title=${id}_${index}_mask.tif");
+		def imgB = IJ.getImage();
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/training/Cellpose project/8_/cellpose-training/train/${id}_${index}_masks.tif")
+		
+		imgA.close()
+		imgB.close()
+		
 	}
+}
+
+def downscaleImages(img, ds_factor) {
+	IJ.run(img, "Scale...", "x=${ds_factor} y=${ds_factor} width=1080 height=1080 interpolation=None create");
+}
+
