@@ -182,33 +182,33 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	
 	//select channel here
 	IJ.run("Make Substack...", "channels=5");
-	def substack = IJ.getImage();
-	//Change the lookup table here
-	//IJ.run(substack, "Gray", "");
-	IJ.resetMinAndMax(substack);
-	//pix2pix only support RGB images
-	IJ.run(substack, "RGB Color", "");
-	def rgbstack = IJ.getImage();
-	substack.close();		
-		   
+	def img16bit = IJ.getImage();
+	//IJ.run(img16bit, "Gray", ""); //Change the lookup table here
+	IJ.resetMinAndMax(img16bit);
+	IJ.run(img16bit, "RGB Color", ""); //pix2pix only support RGB images
+	def imgRGB = IJ.getImage();
+	
 	// load OMERO rois
 	println "Loading existing OMERO-ROIs"
 	def omeroRois = image_wpr.getROIs(user_client)
-	// convert omero ROIs into ImageJ ROIs
-	ROIWrapper.toImageJ(omeroRois).each{rm.addRoi(it)}
+	ROIWrapper.toImageJ(omeroRois).each{rm.addRoi(it)} // convert omero ROIs into ImageJ ROIs
 	
 	//Roi2Labels + save
-	IJ.selectWindow(rgbstack.getTitle())
+	IJ.selectWindow(imgRGB.getTitle())
 	cs.run(Rois2Labels.class, true).get()
-	def labels = IJ.getImage();
+	def label_image = IJ.getImage();
+	IJ.run("Duplicate...", " ");
+	def mask_image = IJ.getImage();
+	
 	//check bit depht to avoid loss of ROI selection
 	if (mask_image.getBitDepth()==8) {
 		IJ.setRawThreshold(mask_image, 1, 255);
 	}else if(mask_image.getBitDepth()==16) {
 		IJ.setRawThreshold(mask_image, 1, 65535)
 	}
-	IJ.run(labels, "Convert to Mask", "");
-	IJ.run(labels, "RGB Color", "");
+	IJ.run(mask_image, "Convert to Mask", "");
+	IJ.run(mask_image, "RGB Color", "");
+	
 	def listId = save4pix2pix (imgRGB, mask_image, ds, hashmap)
 	
 	save4cellpose (img16bit, label_image, ds, listId)
