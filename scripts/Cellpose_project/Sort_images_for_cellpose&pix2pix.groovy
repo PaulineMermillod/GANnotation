@@ -2,64 +2,61 @@ def path = "/home/biop/local/repo_GAN/gan-for-annotations/datasets/"
 def originalDir = new File("${path}images_to_sort/")
 def outputDir = new File("${path}sub_datasets/")
 
-def listId = []
-def listTag = []
+def listId = [] as Set
+def validTags = ["16bit", "masks", "comb"]
 
-//add every file id in a list
-for (file in originalDir.listFiles()) {
-
+// Collecte des IDs uniques
+originalDir.eachFile { file ->
     def parts = file.name.split('_')
-    def imageId = "${parts[0]}"
-    def imageTag = "${parts[1]}"
-    if (!listId.contains(imageId)) {
+    if (parts.size() < 2) return
+
+    def imageId = parts[0]
+    def imageTag = parts[1].replace(".tif", "")
+    
+    if (validTags.contains(imageTag)) {
         listId << imageId
     }
-    if (!listTag.contains(imageTag)) {
-        listTag << imageTag
-    }
 }
 
-// Mélange aléatoire des fichiers
-Collections.shuffle(listId)
-println listId
-println listTag
+// Mélange aléatoire des IDs
+def listIdShuffled = listId.toList()
+Collections.shuffle(listIdShuffled)
+println "IDs mélangés : ${listIdShuffled}"
 
-// copier un fichier
+// Fonction utilitaire de copie de fichier
 def copyFile = { File src, File dest ->
-    if (src.exists()) {
-        src.withInputStream { is ->
-            dest.withOutputStream { os ->
-                os << is
-            }
-        }
+    if (!src.exists()) {
+        println "Fichier non trouvé : ${src}"
     } else {
-        println "Fichier introuvable : ${src.name}"
+        dest.parentFile.mkdirs()
+        src.withInputStream { is -> dest.withOutputStream { os -> os << is } }
+        //println "Copié : ${src.name} -> ${dest.path}"
     }
 }
 
+// Paramètres de groupe
+def currentIndex = 9
 
-def groupSize = 9
-def currentIndex = 0
+while (currentIndex < listIdShuffled.size()) {
+    def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}")
+    def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}")
+    groupDirCellpose.mkdirs()
+    groupDirPix2pix.mkdirs()
+    def imagesToCopy = listIdShuffled.subList(0, currentIndex)
 
-while (currentIndex < listId.size()) {
-    def groupDir = new File(outputDir, "group-${currentIndex}")
-    groupDir.mkdirs()
+    println "Création du groupe group-${currentIndex} avec ${imagesToCopy.size()} IDs"
 
-    println "Create directory ${groupDir} with ${currentIndex} images "
+    imagesToCopy.each { id ->
+        def basePath = originalDir.path + "/"
 
-	// Déterminer quelles images copier (en ignorant les 9 premières)
-    def startIndex = 9 // TODO les 9 premières images sont les images test et ne doivent pas être mélangées aux train
-    def endIndex = Math.min(startIndex + currentIndex, listId.size()) //endIndex ne doit pas dépasser la size listId (peut etre inutile)
-    def imagesToCopy = listId.subList(startIndex, endIndex) 
+        def file16bit = new File(basePath + "${id}_16bit.tif")
+        def fileMasks = new File(basePath + "${id}_masks.tif")
+        def fileComb = new File(basePath + "${id}_comb.tif")
 
-    imagesToCopy.each { imageName ->
-        def sourceFile = new File(originalDir, path + originalDir + imageName)
-        def destFile = new File(groupDir, path + originalDir + imageName)
-        if (sourceFile.exists()) {
-            destFile.bytes = sourceFile.bytes
-        } else {
-            println "Image non trouvée : ${imageName}"
-        }
+        copyFile(file16bit, new File(groupDirCellpose, "${id}_16bit.tif"))
+        copyFile(fileMasks, new File(groupDirCellpose, "${id}_masks.tif"))
+        copyFile(fileComb, new File(groupDirPix2pix, "${id}_comb.tif"))
     }
-    currentIndex += 9 
+
+    currentIndex += 9
 }
