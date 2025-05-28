@@ -12,23 +12,21 @@ for (n = 0; n < lengthOf( fileList ) ; n++) {
 	print(file_name);
 	path = dir+"/"+file_name;
 	open(path);
+	
 	//selectImage(file_name);
 	split_name = split(file_name, separator1);
-	if (split_name[2]== "real" && split_name[3]== "A.png") {
-		run("8-bit");
-		setAutoThreshold("Default no-reset");
-		setThreshold(126, 255, "raw");
-		run("Analyze Particles...", "  show=[Count Masks] clear");
-		split_extension = split(file_name, separator2);
-		saveAs("Tiff", dir+"/"+split_name[1]+"_masks.tif");
-		File.delete(path);
-		print(file_name+" removed");
-		}else if (split_name[2]== "fake") {
-			saveAs("Tiff", dir+"/"+split_name[1]+".tif");
-			File.delete(path);
-			print(file_name+" removed");
-		}else{
-			File.delete(path);
-			print(file_name+" removed");
-		}
+	
+	if (split_name[1]== "fake") {
+		run("16-bit");
+		saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-45/"+split_name[0]+"_16.bit.tif");
+		print(file_name+" copied");
+		
+		}else if (split_name[1]== "real" && split_name[2]== "A.png") {
+			run("16-bit");
+			setAutoThreshold("Default no-reset");
+			setThreshold(126, 255, "raw");
+			run("Analyze Particles...", "  show=[Count Masks] clear");
+			saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-45/"+split_name[0]+"_masks.tif");
+			print(file_name+" copied");
+	}
 }

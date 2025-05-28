@@ -142,7 +142,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	def omeroRois = image_wpr.getROIs(user_client)
 	ROIWrapper.toImageJ(omeroRois).each{rm.addRoi(it)} // convert omero ROIs into ImageJ ROIs
 	
-	//Roi2Labels + save
+	//Roi2Labels
 	IJ.selectWindow(imgRGB.getTitle())
 	cs.run(Rois2Labels.class, true).get()
 	def label_image = IJ.getImage();
@@ -158,9 +158,9 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	IJ.run(mask_image, "Convert to Mask", "");
 	IJ.run(mask_image, "RGB Color", "");
 	
-	def listId = save4pix2pix (imgRGB, mask_image, ds, hashmap)
+	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap)
 	
-	save4cellpose (img16bit, label_image, ds, listId)
+	save4cellpose (img16bit, label_image, ds, listCrop)
 
 }
 
@@ -169,7 +169,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap){
 	def ds_img = IJ.getImage();
 	downscaleImages(mask_image, ds_factor)
 	def ds_maskimg = IJ.getImage();
-	def listId = []//will contain the number of crop per image at each itteration
+	def listCrop = []//will contain the number of crop per image at each itteration --> to store no-empty crops
 	
 	for (i = 0; i < 9; i++) {
 
@@ -191,42 +191,42 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap){
 		if (whitePixels < 2500) {
 			continue
 		}
-		listId.add(i)
+		listCrop.add(i)
 		globalIndex++
-		hashmap.put(globalIndex,"${id}_${i}")
+		hashmap.put(globalIndex,"${id}-${i}")
 		
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/B/${globalIndex}_B.tif");
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/images_to_sort/${id}-${i}_NB.tif")
 		
 		//image
 		ds_img.setRoi(square)
-		IJ.run(ds_img, "Duplicate...", "title=${globalIndex}_A.tif")
+		IJ.run(ds_img, "Duplicate...", "title=${id}-${i}_RGB.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/A/${globalIndex}_A.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/images_to_sort/${id}-${i}_RGB.tif")
 
 		//combine
 		imgA.show()
 		imgB.show()
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 		def combImg = IJ.getImage();
-		IJ.saveAs(combImg, "Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/new_dataset/train/${globalIndex}.tif");
+		IJ.saveAs(combImg, "Tiff", "//home/biop/local/repo_GAN/gan-for-annotations/datasets/images_to_sort/${id}-${i}_comb.tif");
 		combImg.show()
 		
 		imgA.close()
 		imgB.close()
 	}
 	
-	return listId
+	return listCrop
 }
 
-def save4cellpose(img, label_img, ds_factor, listId){
+def save4cellpose(img, label_img, ds_factor, listCrop){
 	downscaleImages(img, ds_factor)
 	def ds_img = IJ.getImage();
 	
 	downscaleImages(label_img, ds_factor)
 	def ds_labelimg = IJ.getImage();
 	
-	for (i = 0; i < listId.size(); i++) {
-		def index = listId.get(i)
+	for (i = 0; i < listCrop.size(); i++) {
+		def index = listCrop.get(i)
 		//int nbitt = Math.floor(index +1)
 		X = Math.floor(index % 3) * W;
 		Y = Math.floor(index/ 3) * H;
@@ -236,15 +236,15 @@ def save4cellpose(img, label_img, ds_factor, listId){
 		
 		//image
 		ds_img.setRoi(square)
-		IJ.run(ds_img, "Duplicate...", "title=${id}_${index}.tif")
+		IJ.run(ds_img, "Duplicate...", "title=${id}-${index}.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/training/Cellpose project/8_/cellpose-training/train/${id}_${index}.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/images_to_sort/${id}-${index}_16bit.tif")
 
 		//label_image
 		ds_labelimg.setRoi(square);
-		IJ.run(ds_labelimg, "Duplicate...", "title=${id}_${index}_mask.tif");
+		IJ.run(ds_labelimg, "Duplicate...", "title=${id}-${index}_masks.tif");
 		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/training/Cellpose project/8_/cellpose-training/train/${id}_${index}_masks.tif")
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/images_to_sort/${id}-${index}_masks.tif")
 		
 		imgA.close()
 		imgB.close()
