@@ -5,8 +5,8 @@ run("Set Measurements...", "area mean min redirect=None decimal=3");
 image_size = 256;
 nuke_size = 20;
 nuke_delta = 10;
-n_image = 100;
-density_array = newArray(10, 17, 30, 45); 
+n_image = 45;
+density_array = newArray(10, 30, 50); // wanted densities. Tips : stay in range 10 ~ 50
 density_step = n_image/lengthOf(density_array);
 density_index = 1;
 
@@ -22,26 +22,26 @@ for (c = 0; c < n_image ; c++) {
 	
 	i=0;
 	while (i<n) {
-		
+			
 		x = random() * image_size;
 		y = random() * image_size;
-	
+		
 		w = getLength(nuke_size, nuke_delta);
 		h = getLength(w, nuke_delta);
-		
+			
 		run("Specify...", "width="+w+" height="+h+" x="+x+" y="+y+" oval centered");
 		run("Rotate...", "  angle="+random()*360);
-		
+			
 		getStatistics(area, mean, min, max, std, histogram);
-		
+			
 		if (max != 255 ) {
 			run("Fill", "slice");
 			i++;
 		}
 	}
-	
+		
 	run("Combine...", "stack1=Untitled stack2=Untitled-1");
-	saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/data/masks/Untitled_"+c+".tif");
+	saveAs("Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/group-45/test/"+c+".tif");
 	close("*");
 }
 
