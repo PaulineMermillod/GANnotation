@@ -39,6 +39,7 @@ def currentIndex = 9
 
 while (currentIndex < listIdShuffled.size()) {
     def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}")
+    def groupDirCellposeAugmented = new File(outputDir, "cellpose/group-${currentIndex}_augmented")
     def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}")
     groupDirCellpose.mkdirs()
     groupDirPix2pix.mkdirs()
@@ -56,6 +57,8 @@ while (currentIndex < listIdShuffled.size()) {
 
         copyFile(file16bit, new File(groupDirCellpose, "${id}_16bit.tif"))
         copyFile(fileMasks, new File(groupDirCellpose, "${id}_masks.tif"))
+        copyFile(file16bit, new File(groupDirCellposeAugmented, "${id}_16bit.tif"))
+        copyFile(fileMasks, new File(groupDirCellposeAugmented, "${id}_masks.tif"))
         copyFile(fileComb, new File(groupDirPix2pix, "${id}_comb.tif"))
     }
 
