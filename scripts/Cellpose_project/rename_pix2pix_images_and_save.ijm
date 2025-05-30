@@ -18,7 +18,7 @@ for (n = 0; n < lengthOf( fileList ) ; n++) {
 	
 	if (split_name[1]== "fake") {
 		run("16-bit");
-		saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-45/"+split_name[0]+"_16.bit.tif");
+		saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-81_augmented/"+split_name[0]+"_16.bit.tif");
 		print(file_name+" copied");
 		
 		}else if (split_name[1]== "real" && split_name[2]== "A.png") {
@@ -26,7 +26,7 @@ for (n = 0; n < lengthOf( fileList ) ; n++) {
 			setAutoThreshold("Default no-reset");
 			setThreshold(126, 255, "raw");
 			run("Analyze Particles...", "  show=[Count Masks] clear");
-			saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-45/"+split_name[0]+"_masks.tif");
+			saveAs("Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/group-81_augmented/"+split_name[0]+"_masks.tif");
 			print(file_name+" copied");
 	}
 }

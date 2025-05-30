@@ -5,7 +5,7 @@ run("Set Measurements...", "area mean min redirect=None decimal=3");
 image_size = 256;
 nuke_size = 20;
 nuke_delta = 10;
-n_image = 45;
+n_image = 9;
 density_array = newArray(10, 30, 50); // wanted densities. Tips : stay in range 10 ~ 50
 density_step = n_image/lengthOf(density_array);
 density_index = 1;
@@ -41,7 +41,7 @@ for (c = 0; c < n_image ; c++) {
 	}
 		
 	run("Combine...", "stack1=Untitled stack2=Untitled-1");
-	saveAs("Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/group-45/test/"+c+".tif");
+	saveAs("Tiff", "/home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/group-81/test/"+c+".tif");
 	close("*");
 }
 
