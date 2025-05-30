@@ -5,7 +5,7 @@ def outputDir = new File("${path}sub_datasets/")
 def listId = [] as Set
 def validTags = ["16bit", "masks", "comb"]
 
-// Collecte des IDs uniques
+// Collecting image's id in list
 originalDir.eachFile { file ->
     def parts = file.name.split('_')
     if (parts.size() < 2) return
@@ -18,12 +18,12 @@ originalDir.eachFile { file ->
     }
 }
 
-// Mélange aléatoire des IDs
+// Randomizeing ids in list
 def listIdShuffled = listId.toList()
 Collections.shuffle(listIdShuffled)
 println "IDs mélangés : ${listIdShuffled}"
 
-// Fonction utilitaire de copie de fichier
+// Function to copy files
 def copyFile = { File src, File dest ->
     if (!src.exists()) {
         println "Fichier non trouvé : ${src}"
@@ -34,7 +34,7 @@ def copyFile = { File src, File dest ->
     }
 }
 
-// Paramètres de groupe
+// Creating directories 
 def currentIndex = 9
 
 while (currentIndex < listIdShuffled.size()) {
@@ -46,6 +46,7 @@ while (currentIndex < listIdShuffled.size()) {
 
     println "Création du groupe group-${currentIndex} avec ${imagesToCopy.size()} IDs"
 
+	// Copying files in the right directory
     imagesToCopy.each { id ->
         def basePath = originalDir.path + "/"
 
