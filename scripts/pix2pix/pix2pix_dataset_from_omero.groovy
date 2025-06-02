@@ -122,7 +122,8 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	IJ.run("Close All", "")
 	imp.show()
 	rm.reset()
-	ds = 0.4 //downscale factor
+	crop_size =  512 //CHANGE HERE the wanted size of the crop. Must be 128, 256, 512 etc
+	ds = (crop_size*3)/imp.getWidth() //compute downscale factor
 	X = imp.getWidth() * ds;
 	Y = imp.getHeight() * ds;
 	W = X / 3;
