@@ -1,3 +1,19 @@
+/*
+This script is sorting images from a directory "image_to_sort" to sub-directories created in the mean time.
+Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
+	- "_16bit.tif" --> copied in sub_dataset/cellpose/group_X
+	- "_masks.tif" --> copied in sub_dataset/cellpose/group_X
+	- "_comb.tif" --> copied in sub_dataset/pix2pix/group_X
+	- "_RGB.tif" --> not copied
+	- "_NB.tif" --> not copied
+The number of sub-directories will depend of the number of images in the original directory.
+For example, if you want 9 images per dir, be sure to have a number of images dividable by 9 and change the "currentIndex" value in the script
+
+/!\ You must remove test images from image_to_sort before execute the script.
+
+
+ */
+
 def path = "/home/biop/local/repo_GAN/gan-for-annotations/datasets/"
 def originalDir = new File("${path}images_to_sort/")
 def outputDir = new File("${path}sub_datasets/")
@@ -35,7 +51,7 @@ def copyFile = { File src, File dest ->
 }
 
 // Creating directories 
-def currentIndex = 9
+def currentIndex = 9 // choose here the number of images per directories
 
 while (currentIndex < listIdShuffled.size()) {
     def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}")
