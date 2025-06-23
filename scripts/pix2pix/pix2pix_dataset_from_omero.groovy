@@ -160,7 +160,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	IJ.run(mask_image, "RGB Color", "");
 	
 	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap)
-	
+	println listCrop
 	save4cellpose (img16bit, label_image, ds, listCrop)
 
 }
@@ -188,28 +188,31 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap){
 		//check if crop contain enough nuclei
 		ImageProcessor ip = imgB.getProcessor()
 		int[] histogram = ip.getHistogram()
-		int whitePixels = histogram[255] // Nombre de pixels blancs (valeur 255)
-		if (whitePixels < 2500) {
+		int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
+		println blackPixels
+		double blackPixelsProportion = (double) blackPixels / crop_size**2
+		println blackPixelsProportion
+		if (blackPixelsProportion > 0.96) {
 			continue
 		}
 		listCrop.add(i)
 		globalIndex++
 		hashmap.put(globalIndex,"${id}-${i}")
 		
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/image_to_sort/${id}-${i}_NB.tif")
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_NB.tif")
 		
 		//image
 		ds_img.setRoi(square)
 		IJ.run(ds_img, "Duplicate...", "title=${id}-${i}_RGB.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/image_to_sort/${id}-${i}_RGB.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_RGB.tif")
 
 		//combine
 		imgA.show()
 		imgB.show()
 		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 		def combImg = IJ.getImage();
-		IJ.saveAs(combImg, "Tiff", "//home/biop/local/repo_GAN/gan-for-annotations/datasets/image_to_sort/${id}-${i}_comb.tif");
+		IJ.saveAs(combImg, "Tiff", "//home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_comb.tif");
 		combImg.show()
 		
 		imgA.close()
@@ -239,13 +242,13 @@ def save4cellpose(img, label_img, ds_factor, listCrop){
 		ds_img.setRoi(square)
 		IJ.run(ds_img, "Duplicate...", "title=${id}-${index}.tif")
 		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/image_to_sort/${id}-${index}_16bit.tif")
+		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${index}_16bit.tif")
 
 		//label_image
 		ds_labelimg.setRoi(square);
 		IJ.run(ds_labelimg, "Duplicate...", "title=${id}-${index}_masks.tif");
 		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/image_to_sort/${id}-${index}_masks.tif")
+		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${index}_masks.tif")
 		
 		imgA.close()
 		imgB.close()
