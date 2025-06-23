@@ -10,12 +10,14 @@ Images in the original directory have been pre-processessed with dataset_from_om
 The script will copied the _16bit.tif images X time for predictions, and _masks.tif 1 time in masks_GT for MiC process
 The script will change the name of test images to facilitate data analysis after the predicitions.
 
+/!\ Add custom tags in the name of test images to facilitate data analysis in this script.
+
  */
 
 
 def path = "/home/biop/local/repo_GAN/gan-for-annotations/"
-def originalDir = new File("${path}datasets/test_images/")
-def directoriesDir = new File("${path}datasets/sub_datasets/cellpose/")
+def originalDir = new File("${path}datasets/0.test_images/")
+def directoriesDir = new File("${path}datasets/2.sub_datasets/cellpose/")
 def resultsDir = new File("${path}results/")
 
 def listId = [] as Set
@@ -61,7 +63,7 @@ for (dirName in listOfDirectories) {
 	// Copying files in the right directory
     listId.each { id ->
 		if (id.endsWith("16bit.tif")) {
-			def newName = id.replace("_16bit.tif", "_${dirName}.tif") //change name of the image to facilitate data analysis
+			def newName = id.replace("_16bit.tif", "_${dirName}_wo.tif") //change name of the image to facilitate data analysis
 			copyFile(new File(originalDir, id), new File(testGroup, newName))
 		}else if (id.endsWith("masks.tif")) {
 			copyFile(new File(originalDir, id), new File(predGroup, id))

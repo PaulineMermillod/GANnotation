@@ -30,5 +30,6 @@ for (i = 0; i < gtFiles.length; i++) {
 	"pixel object_(iou=0.5) object_(varying_iou) minimum_iou_threshold=0.50 maximum_iou_threshold=1 increment_of_iou_threshold=0.05 show_summary_graph minimum_size_for_objects=0 minimum_distance_to_border=0");	    
 
 }
+//saveAs("Results", "/home/biop/local/repo_GAN/gan-for-annotations/results/IoU_thresholds_GT_group9woGAN.csv");
 
 print("Done");
