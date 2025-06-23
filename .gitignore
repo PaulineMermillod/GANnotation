@@ -12,6 +12,7 @@ __pycache__/
 /datasets/
 /results/
 /models/
+/temp/
 /scripts/Cellpose_project/Brouillon script directories.groovy
 
 WIP*
