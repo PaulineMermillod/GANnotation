@@ -152,9 +152,9 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	
 	//check bit depht to avoid loss of ROI selection
 	if (mask_image.getBitDepth()==8) {
-		IJ.setRawThreshold(mask_image, 1, 255);
+		IJ.setRawThreshold(mask_image, 2, 255);
 	}else if(mask_image.getBitDepth()==16) {
-		IJ.setRawThreshold(mask_image, 1, 65535)
+		IJ.setRawThreshold(mask_image, 2, 65535)
 	}
 	IJ.run(mask_image, "Convert to Mask", "");
 	IJ.run(mask_image, "RGB Color", "");
