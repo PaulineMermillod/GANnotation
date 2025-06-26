@@ -1,3 +1,18 @@
+/*
+This script will : 
+	- connect to your dataset on OMERO
+	- open images from the dataset one by one 
+	You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
+	- for Training images :
+		- resize and downscale if needed 
+		- change the caracteristics (RGB, 8bits, 16bits, 32bits)
+		- crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
+		- generate corresponding label images and masks for the differents trainings.
+		- save them all in folders
+	- for Test images :
+		- resize and downscale if needed
+		- crop in 9 crops
+ */
 import fr.igred.omero.*
 import ij.*
 import ij.gui.Roi
@@ -141,7 +156,24 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	// load OMERO rois
 	println "Loading existing OMERO-ROIs"
 	def omeroRois = image_wpr.getROIs(user_client)
+	def imageStatus = null
+	for(ROIWrapper roiWrapper: omeroRois){
+		omero.model.Roi omeROI = (omero.model.Roi) roiWrapper.asDataObject().asIObject();
+		Shape shape = omeROI.copyShapes().get(0)
+		if(shape instanceof Rectangle){ //check if roi's shape is rectangle
+			def s = new RectangleData(shape);
+			def comment = s.getText() //get the comment of the roi wich contains the name (pathClass)
+			def pathClass = comment.split(":")[1]
+				if (pathClass.toLowerCase().equals("training")) { 
+					imageStatus = "training"; // LowerCase in case of someone forgot the uppercase letter
+				} else if (pathClass.toLowerCase().equals("test")) {
+					imageStatus = "test";
+				} else {
+					print "The annotation has no valid pathClass"}
+		}
+	}
 	ROIWrapper.toImageJ(omeroRois).each{rm.addRoi(it)} // convert omero ROIs into ImageJ ROIs
+	print imageStatus
 	
 	//Roi2Labels
 	IJ.selectWindow(imgRGB.getTitle())
@@ -152,111 +184,142 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	
 	//check bit depht to avoid loss of ROI selection
 	if (mask_image.getBitDepth()==8) {
-		IJ.setRawThreshold(mask_image, 1, 255);
-	}else if(mask_image.getBitDepth()==16) {
-		IJ.setRawThreshold(mask_image, 1, 65535)
-	}
+		IJ.setRawThreshold(mask_image, 2, 255);
+		}else if(mask_image.getBitDepth()==16) {
+			IJ.setRawThreshold(mask_image, 2, 65535)
+				}
+					
 	IJ.run(mask_image, "Convert to Mask", "");
 	IJ.run(mask_image, "RGB Color", "");
 	
-	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap)
+	//First pix2pix, then cellpose, because if imageStatus=test, listCrop will be null
+	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap, imageStatus)
 	println listCrop
 	save4cellpose (img16bit, label_image, ds, listCrop)
-
 }
 
-def save4pix2pix(img, mask_image, ds_factor, hashmap){
-	downscaleImages(img, ds_factor)
-	def ds_img = IJ.getImage();
-	downscaleImages(mask_image, ds_factor)
-	def ds_maskimg = IJ.getImage();
-	def listCrop = []//will contain the number of crop per image at each itteration --> to store no-empty crops
+def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus){
 	
-	for (i = 0; i < 9; i++) {
-
-		X = Math.floor(i % 3) * W;
-		Y = Math.floor(i / 3) * H;
+	if (imageStatus == "test") {
+		listCrop = null
 		
-		// CRéer une annotation rectangle
-		Roi square = new Roi(X, Y, W, H);
-
-		//mask_image
-		ds_maskimg.setRoi(square);
-		IJ.run(ds_maskimg, "Duplicate...", "title=${globalIndex}_B.tif");
-		def imgB = IJ.getImage();
+	}else if(imageStatus == "training") {
 		
-		//check if crop contain enough nuclei
-		ImageProcessor ip = imgB.getProcessor()
-		int[] histogram = ip.getHistogram()
-		int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
-		println blackPixels
-		double blackPixelsProportion = (double) blackPixels / crop_size**2
-		println blackPixelsProportion
-		if (blackPixelsProportion > 0.96) {
-			continue
+		downscaleImages(img, ds_factor)
+		def ds_img = IJ.getImage();
+		downscaleImages(mask_image, ds_factor)
+		def ds_maskimg = IJ.getImage();
+		def listCrop = []//will contain the number of crop per image at each itteration --> to store no-empty crops
+	
+		for (i = 0; i < 9; i++) {
+
+			X = Math.floor(i % 3) * W;
+			Y = Math.floor(i / 3) * H;
+		
+			// CRéer une annotation rectangle
+			ij.gui.Roi square = new ij.gui.Roi(X, Y, W, H)
+
+	
+			//mask_image
+			ds_maskimg.setRoi(square);
+			IJ.run(ds_maskimg, "Duplicate...", "title=${globalIndex}_B.tif");
+			def imgB = IJ.getImage();
+			
+			//check if crop contain enough nuclei
+			ImageProcessor ip = imgB.getProcessor()
+			int[] histogram = ip.getHistogram()
+			int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
+			println blackPixels
+			double blackPixelsProportion = (double) blackPixels / crop_size**2
+			println blackPixelsProportion
+			if (blackPixelsProportion > 0.96) {
+				continue
+			}
+			listCrop.add(i)
+			globalIndex++
+			hashmap.put(globalIndex,"${id}-${i}")
+		
+			//image
+			ds_img.setRoi(square)
+			IJ.run(ds_img, "Duplicate...", "title=${id}-${i}_RGB.tif")
+			def imgA = IJ.getImage()
+	
+			//combine
+			imgA.show()
+			imgB.show()
+			IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
+			def combImg = IJ.getImage();
+			IJ.saveAs(combImg, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/pix2pix/train/${id}-${i}_comb.tif");
+			combImg.show()
+			
+			imgA.close()
+			imgB.close()
 		}
-		listCrop.add(i)
-		globalIndex++
-		hashmap.put(globalIndex,"${id}-${i}")
-		
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_NB.tif")
-		
-		//image
-		ds_img.setRoi(square)
-		IJ.run(ds_img, "Duplicate...", "title=${id}-${i}_RGB.tif")
-		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_RGB.tif")
-
-		//combine
-		imgA.show()
-		imgB.show()
-		IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
-		def combImg = IJ.getImage();
-		IJ.saveAs(combImg, "Tiff", "//home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${i}_comb.tif");
-		combImg.show()
-		
-		imgA.close()
-		imgB.close()
-	}
 	
 	return listCrop
-}
-
-def save4cellpose(img, label_img, ds_factor, listCrop){
-	downscaleImages(img, ds_factor)
-	def ds_img = IJ.getImage();
-	
-	downscaleImages(label_img, ds_factor)
-	def ds_labelimg = IJ.getImage();
-	
-	for (i = 0; i < listCrop.size(); i++) {
-		def index = listCrop.get(i)
-		//int nbitt = Math.floor(index +1)
-		X = Math.floor(index % 3) * W;
-		Y = Math.floor(index/ 3) * H;
-		
-		// CRéer une annotation rectangle
-		Roi square = new Roi(X, Y, W, H);
-		
-		//image
-		ds_img.setRoi(square)
-		IJ.run(ds_img, "Duplicate...", "title=${id}-${index}.tif")
-		def imgA = IJ.getImage()
-		IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${index}_16bit.tif")
-
-		//label_image
-		ds_labelimg.setRoi(square);
-		IJ.run(ds_labelimg, "Duplicate...", "title=${id}-${index}_masks.tif");
-		def imgB = IJ.getImage();
-		IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/1.image_to_sort_512/${id}-${index}_masks.tif")
-		
-		imgA.close()
-		imgB.close()
-		
 	}
 }
 
+def save4cellpose(img, label_img, ds_factor, listCrop = null){
+	
+		if (listCrop == null) {
+			
+			downscaleImages(img, ds_factor)
+			def ds_img = IJ.getImage();
+			
+			for (i = 0; i < 9; i++) {
+				X = Math.floor(i % 3) * W;
+				Y = Math.floor(i / 3) * H;
+			
+				// CRéer une annotation rectangle
+				Roi square = new Roi(X, Y, W, H)
+
+				//image
+				ds_img.setRoi(square)
+				IJ.run(ds_img, "Duplicate...", "title=${id}-${i}.tif")
+				def imgA = IJ.getImage()
+				IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/test/${id}-${i}.tif")
+	
+				imgA.close()
+			}
+			
+		}else{
+			
+			downscaleImages(img, ds_factor)
+			def ds_img = IJ.getImage();
+	
+			downscaleImages(label_img, ds_factor)
+			def ds_labelimg = IJ.getImage();
+			
+			for (i = 0; i < listCrop.size(); i++) {
+				def index = listCrop.get(i)
+				X = Math.floor(index % 3) * W;
+				Y = Math.floor(index/ 3) * H;
+			
+				// CRéer une annotation rectangle
+				Roi square = new Roi(X, Y, W, H)
+			
+				//image
+				ds_img.setRoi(square)
+				IJ.run(ds_img, "Duplicate...", "title=${id}-${index}.tif")
+				def imgA = IJ.getImage()
+				IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/train/${id}-${index}_16bit.tif")
+	
+				//label_image
+				ds_labelimg.setRoi(square);
+				IJ.run(ds_labelimg, "Duplicate...", "title=${id}-${index}_masks.tif");
+				def imgB = IJ.getImage();
+				IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/train/${id}-${index}_masks.tif")
+			
+				imgA.close()
+				imgB.close()
+			}
+			
+		}
+}
+	
 def downscaleImages(img, ds_factor) {
 	IJ.run(img, "Scale...", "x=${ds_factor} y=${ds_factor} width=1080 height=1080 interpolation=None create");
 }
+
 
