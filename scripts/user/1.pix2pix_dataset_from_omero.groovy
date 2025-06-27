@@ -20,15 +20,6 @@ def outputDir = new File(new DirectoryChooser("Choose the output directory").get
 outputDir = new File(outputDir.parentFile, "datasets")
 outputDir.mkdirs()
 println outputDir
-import fr.igred.omero.*
-import ij.*
-import ij.gui.Roi
-import fr.igred.omero.roi.*
-import ch.epfl.biop.ij2command.Rois2Labels
-import ij.IJ
-import ij.ImagePlus
-import ij.process.ImageProcessor
-import ij.WindowManager	
 
 //OMERO
 
@@ -55,6 +46,7 @@ map = new HashMap<>() //key = global index, value = imageId_i
 
 Client user_client = new Client()
 user_client.connect(host, port, USERNAME, PASSWORD.toCharArray())
+
 
 
 if (user_client.isConnected()){
@@ -103,7 +95,6 @@ def processImage(user_client, image_wpr, outputDir){
 	
 }
 
-
 /**
  * Import all images from a dataset in Fiji
  * 
@@ -133,11 +124,6 @@ def processProject( user_client, project_wpr, outputDir){
 		processDataset(user_client , dataset_wpr)
 	}
 }
-/*
-size = map.size()
-int sample = Math.ceil((percent / 100.0) * size)
-println sample
-*/
 
 
 def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
@@ -236,9 +222,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, outputDir){
 			ImageProcessor ip = imgB.getProcessor()
 			int[] histogram = ip.getHistogram()
 			int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
-			println blackPixels
 			double blackPixelsProportion = (double) blackPixels / crop_size**2
-			println blackPixelsProportion
 			if (blackPixelsProportion > 0.96) {
 				continue
 			}
@@ -338,3 +322,17 @@ def downscaleImages(img, ds_factor) {
 }
 
 
+import ij.*
+import ij.gui.Roi
+import ij.process.ImageProcessor
+import ij.IJ
+import ij.ImagePlus
+import ij.io.DirectoryChooser
+
+import fr.igred.omero.*
+import fr.igred.omero.roi.*
+import ch.epfl.biop.ij2command.Rois2Labels
+
+import omero.model.Shape
+import omero.model.Rectangle
+import omero.gateway.model.RectangleData
