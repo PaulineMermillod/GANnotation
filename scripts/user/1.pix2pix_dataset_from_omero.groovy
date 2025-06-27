@@ -150,22 +150,33 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 	println "Loading existing OMERO-ROIs"
 	def omeroRois = image_wpr.getROIs(user_client)
 	def imageStatus = null
+	def filteredOmeroRois = []
+
 	for(ROIWrapper roiWrapper: omeroRois){
 		omero.model.Roi omeROI = (omero.model.Roi) roiWrapper.asDataObject().asIObject();
 		Shape shape = omeROI.copyShapes().get(0)
-		if(shape instanceof Rectangle){ //check if roi's shape is rectangle
-			def s = new RectangleData(shape);
-			def comment = s.getText() //get the comment of the roi wich contains the name (pathClass)
-			def pathClass = comment.split(":")[1]
-				if (pathClass.toLowerCase().equals("training")) { 
-					imageStatus = "training"; // LowerCase in case of someone forgot the uppercase letter
-				} else if (pathClass.toLowerCase().equals("test")) {
-					imageStatus = "test";
-				} else {
-					print "The annotation has no valid pathClass"}
-		}
+		if (shape instanceof Rectangle) {
+        def s = new RectangleData(shape)
+        def comment = s.getText()
+        
+        if (comment != null && comment.contains(":")) {
+            def pathClass = comment.split(":")[1].trim()
+            
+            if (pathClass.toLowerCase() == "training") {
+                imageStatus = "training"
+            } else if (pathClass.toLowerCase() == "test") {
+                imageStatus = "test"
+            } else {
+                println "The annotation has no valid pathClass: $pathClass"
+            }
+        } else {
+            println "Rectangle ROI has no comment or invalid format"
+        }
+    } else {
+        filteredOmeroRois << roiWrapper
+    }
 	}
-	ROIWrapper.toImageJ(omeroRois).each{rm.addRoi(it)} // convert omero ROIs into ImageJ ROIs
+	ROIWrapper.toImageJ(filteredOmeroRois).each { rm.addRoi(it) } // convert omero ROIs into ImageJ ROIs
 	print imageStatus
 	
 	//Roi2Labels
@@ -177,9 +188,9 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 	
 	//check bit depht to avoid loss of ROI selection
 	if (mask_image.getBitDepth()==8) {
-		IJ.setRawThreshold(mask_image, 2, 255);
+		IJ.setRawThreshold(mask_image, 1, 255);
 		}else if(mask_image.getBitDepth()==16) {
-			IJ.setRawThreshold(mask_image, 2, 65535)
+			IJ.setRawThreshold(mask_image, 1, 65535)
 				}
 					
 	IJ.run(mask_image, "Convert to Mask", "");
