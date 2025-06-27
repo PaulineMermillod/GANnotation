@@ -13,6 +13,13 @@ This script will :
 		- resize and downscale if needed
 		- crop in 9 crops
  */
+
+//Output dir 
+
+def outputDir = new File(new DirectoryChooser("Choose the output directory").getDirectory())
+outputDir = new File(outputDir.parentFile, "datasets")
+outputDir.mkdirs()
+println outputDir
 import fr.igred.omero.*
 import ij.*
 import ij.gui.Roi
@@ -57,13 +64,13 @@ if (user_client.isConnected()){
 		
 		switch (object_type){
 			case "image":	
-				processImage(user_client, user_client.getImage(id))
+				processImage(user_client, user_client.getImage(id), outputDir)
 				break	
 			case "dataset":
-				processDataset(user_client, user_client.getDataset(id))
+				processDataset(user_client, user_client.getDataset(id), outputDir)
 				break
 			case "project":
-				processProject(user_client, user_client.getProject(id))
+				processProject(user_client, user_client.getProject(id), outputDir)
 				break
 		}
 		println "Importation in FIJI of "+object_type+", id "+id+": DONE !"
@@ -88,10 +95,10 @@ println map.size()
  * 		image_wpr : OMERO image
  * 
  * */
-def processImage(user_client, image_wpr){
+def processImage(user_client, image_wpr, outputDir){
 	def imageName = image_wpr.getName()
 	def imp = image_wpr.toImagePlus(user_client)
-	IPA(imp, imageName, image_wpr, user_client, map)
+	IPA(imp, imageName, image_wpr, user_client, map, outputDir)
 	
 	
 }
@@ -105,9 +112,9 @@ def processImage(user_client, image_wpr){
  * 		dataset_wpr : OMERO dataset
  * 
  * */
-def processDataset( user_client, dataset_wpr){
+def processDataset( user_client, dataset_wpr, outputDir){
 	dataset_wpr.getImages(user_client).each{ img_wpr ->
-		processImage(user_client , img_wpr)
+		processImage(user_client , img_wpr, outputDir)
 	}
 }
 
@@ -121,7 +128,7 @@ def processDataset( user_client, dataset_wpr){
  * */
 
 
-def processProject( user_client, project_wpr ){
+def processProject( user_client, project_wpr, outputDir){
 	project_wpr.getDatasets().each{ dataset_wpr ->
 		processDataset(user_client , dataset_wpr)
 	}
@@ -133,7 +140,7 @@ println sample
 */
 
 
-def IPA (imp, imageName, image_wpr, user_client, hashmap){
+def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 	IJ.run("Close All", "")
 	imp.show()
 	rm.reset()
@@ -193,12 +200,12 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap){
 	IJ.run(mask_image, "RGB Color", "");
 	
 	//First pix2pix, then cellpose, because if imageStatus=test, listCrop will be null
-	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap, imageStatus)
+	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap, imageStatus, outputDir)
 	println listCrop
-	save4cellpose (img16bit, label_image, ds, listCrop)
+	save4cellpose (img16bit, label_image, ds, listCrop, outputDir)
 }
 
-def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus){
+def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, outputDir){
 	
 	if (imageStatus == "test") {
 		listCrop = null
@@ -249,7 +256,9 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus){
 			imgB.show()
 			IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 			def combImg = IJ.getImage();
-			IJ.saveAs(combImg, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/pix2pix/train/${id}-${i}_comb.tif");
+			dir = new File(outputDir, "/datasets/pix2pix/train")
+			dir.mkdirs()
+			IJ.saveAs(combImg, "Tiff", "${dir}/${id}-${i}_comb.tif");
 			combImg.show()
 			
 			imgA.close()
@@ -260,7 +269,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus){
 	}
 }
 
-def save4cellpose(img, label_img, ds_factor, listCrop = null){
+def save4cellpose(img, label_img, ds_factor, listCrop = null, outputDir){
 	
 		if (listCrop == null) {
 			
@@ -278,7 +287,9 @@ def save4cellpose(img, label_img, ds_factor, listCrop = null){
 				ds_img.setRoi(square)
 				IJ.run(ds_img, "Duplicate...", "title=${id}-${i}.tif")
 				def imgA = IJ.getImage()
-				IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/test/${id}-${i}.tif")
+				dir = new File(outputDir, "/datasets/cellpose/test")
+				dir.mkdirs()
+				IJ.saveAs(imgA, "Tiff", "${dir}/${id}-${i}.tif")
 	
 				imgA.close()
 			}
@@ -303,13 +314,17 @@ def save4cellpose(img, label_img, ds_factor, listCrop = null){
 				ds_img.setRoi(square)
 				IJ.run(ds_img, "Duplicate...", "title=${id}-${index}.tif")
 				def imgA = IJ.getImage()
-				IJ.saveAs(imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/train/${id}-${index}_16bit.tif")
+				dir = new File(outputDir, "/datasets/cellpose/train")
+				dir.mkdirs()
+				IJ.saveAs(imgA, "Tiff", "${dir}/${id}-${index}_16bit.tif")
 	
 				//label_image
 				ds_labelimg.setRoi(square);
 				IJ.run(ds_labelimg, "Duplicate...", "title=${id}-${index}_masks.tif");
 				def imgB = IJ.getImage();
-				IJ.saveAs(imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/sub_datasets/cellpose/train/${id}-${index}_masks.tif")
+				dir = new File(outputDir, "/datasets/cellpose/train")
+				dir.mkdirs()
+				IJ.saveAs(imgB, "Tiff", "${dir}/${id}-${index}_masks.tif")
 			
 				imgA.close()
 				imgB.close()
