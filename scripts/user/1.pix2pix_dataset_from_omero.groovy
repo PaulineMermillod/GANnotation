@@ -211,7 +211,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 //nuke_size :		size of nuclei 
 //nuke_delta : 		rotation and shape of nuclei
 //density_array : 	SET your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
-kartoffelGenerator(n_image=20, image_size=crop_size, nuke_size=30, nuke_delta=13, density_array = [20, 25, 30, 40, 50], savePath="${outputDir}/datasets/pix2pix/test")
+kartoffelGenerator(n_image=81, image_size=crop_size, nuke_size=30, nuke_delta=13, density_array = [20, 25, 30, 40, 50], savePath="${outputDir}/datasets/pix2pix/test")
 	
 
 
@@ -354,10 +354,10 @@ def kartoffelGenerator(n_image, image_size, nuke_size, nuke_delta, density_array
 	    // Create an empty image (TODO test in 16-bit on the cluster)
 		IJ.setForegroundColor(255, 255, 255)
 	    ImagePlus imgA = IJ.createImage("Untitled", "8-bit black", image_size, image_size, 1)
-	
+		imgA.show()
 	    // Duplicate the image
 	    ImagePlus imgB = new Duplicator().run(imgA)
-	
+		imgB.show()
 	    int i = 0
 	    while (i < n) {
 	        double x = Math.random() * image_size
@@ -384,19 +384,15 @@ def kartoffelGenerator(n_image, image_size, nuke_size, nuke_delta, density_array
 		}
 	
 	    // Combine the two stacks (images)
-	    ImageCalculator ic = new ImageCalculator()
-	    ImagePlus combined = ic.run("Add create stack", imgA, imgB)
-	
-	    combined.show()
-	    
+		IJ.run("Combine...", "stack1=DUP_Untitled stack2=Untitled");
+		
 	    // save the image
 	    dir = new File(savePath)
 		dir.mkdirs()
-		IJ.saveAs(combined, "Tiff", "${savePath}/${c}.tif")
+		IJ.saveAs("Tiff", "${savePath}/${c}.tif")
 
    		imgA.close()
    		imgB.close()
-   		combined.close()
 	}
 }
 
