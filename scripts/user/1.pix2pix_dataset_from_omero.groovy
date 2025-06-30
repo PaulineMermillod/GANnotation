@@ -12,6 +12,9 @@ This script will :
 	- for Test images :
 		- resize and downscale if needed
 		- crop in 9 crops
+		
+		
+	/!\ Don't forget to change the number of fake masks you want to generate at the bottom of the script (in the kartoffel generator function)
  */
 
 //Output dir 
@@ -152,6 +155,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 	def imageStatus = null
 	def filteredOmeroRois = []
 
+
 	for(ROIWrapper roiWrapper: omeroRois){
 		omero.model.Roi omeROI = (omero.model.Roi) roiWrapper.asDataObject().asIObject();
 		Shape shape = omeROI.copyShapes().get(0)
@@ -201,6 +205,15 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 	println listCrop
 	save4cellpose (img16bit, label_image, ds, listCrop, outputDir)
 }
+
+//n_image : 		CHANGE the number of "fake mask" you want. It depends of the wanted ratio real/fake images in your dataset. See readme.md to more infos
+//image_size : 		size of the image, must be the same as your training set (crop_size)
+//nuke_size :		size of nuclei 
+//nuke_delta : 		rotation and shape of nuclei
+//density_array : 	SET your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
+kartoffelGenerator(n_image=20, image_size=crop_size, nuke_size=30, nuke_delta=13, density_array = [20, 25, 30, 40, 50], savePath="${outputDir}/datasets/pix2pix/test")
+	
+
 
 def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, outputDir){
 	
@@ -267,7 +280,6 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, outputDir){
 def save4cellpose(img, label_img, ds_factor, listCrop = null, outputDir){
 	
 		if (listCrop == null) {
-			
 				dir = new File(outputDir, "/datasets/cellpose/test")
 				dir.mkdirs()
 				IJ.saveAs(img, "Tiff", "${dir}/${id}.tif")
@@ -317,13 +329,88 @@ def downscaleImages(img, ds_factor) {
 	IJ.run(img, "Scale...", "x=${ds_factor} y=${ds_factor} width=1080 height=1080 interpolation=None create");
 }
 
+def kartoffelGenerator(n_image, image_size, nuke_size, nuke_delta, density_array, savePath) {
+	/*This function will create an image with random oval shapes to mimic a mask generated from annotations*/
+	
+	IJ.run("Set Measurements...", "area mean min redirect=None decimal=3")
+	
+	// Parameters
+	double density_step = n_image / density_array.size()
+	int density_index = 1
+	
+	// Function to get length with randomness
+	def getLength = { int baseSize, int delta ->
+	    int sign = (Math.random() > 0.5) ? 1 : -1
+	    return baseSize + sign * delta * Math.random()
+	}
+	
+	for (int c = 0; c < n_image; c++) {
+	    int n
+	    if (c < density_step * density_index) {
+	        n = density_array[density_index - 1]
+	        if (c == (int)(density_step * density_index) - 1) density_index++
+	    }
+	
+	    // Create an empty image (TODO test in 16-bit on the cluster)
+		IJ.setForegroundColor(255, 255, 255)
+	    ImagePlus imgA = IJ.createImage("Untitled", "8-bit black", image_size, image_size, 1)
+	
+	    // Duplicate the image
+	    ImagePlus imgB = new Duplicator().run(imgA)
+	
+	    int i = 0
+	    while (i < n) {
+	        double x = Math.random() * image_size
+	        double y = Math.random() * image_size
+	
+	        double w = getLength(nuke_size, nuke_delta)
+	        double h = getLength((int)w, nuke_delta)
+	
+	        // Specify oval ROI centered at (x,y) with width w and height h
+	        IJ.run(imgA, "Specify...", "width=${w} height=${h} x=${x} y=${y} oval centered")
+	
+	        // Rotate the selection by a random angle
+	        double angle = Math.random() * 360
+	        IJ.run(imgA, "Rotate...", "angle=${angle}")
+	
+	        // Get statistics of the selection
+	        ImageStatistics stats = imgA.getStatistics(Measurements.AREA | Measurements.MEAN | Measurements.MIN_MAX | Measurements.STD_DEV)
+	
+		    // check if surface of shape is at least 20 pixels 
+		    if (stats.area >= 20 && stats.max != 255) {
+		        IJ.run(imgA, "Fill", "slice")
+		        i++
+		    }
+		}
+	
+	    // Combine the two stacks (images)
+	    ImageCalculator ic = new ImageCalculator()
+	    ImagePlus combined = ic.run("Add create stack", imgA, imgB)
+	
+	    combined.show()
+	    
+	    // save the image
+	    dir = new File(savePath)
+		dir.mkdirs()
+		IJ.saveAs(combined, "Tiff", "${savePath}/${c}.tif")
+
+   		imgA.close()
+   		imgB.close()
+   		combined.close()
+	}
+}
 
 import ij.*
 import ij.gui.Roi
 import ij.process.ImageProcessor
+import ij.process.ImageStatistics
 import ij.IJ
 import ij.ImagePlus
 import ij.io.DirectoryChooser
+import ij.plugin.Duplicator
+import ij.plugin.filter.Analyzer
+import ij.measure.Measurements
+import ij.plugin.ImageCalculator
 
 import fr.igred.omero.*
 import fr.igred.omero.roi.*
