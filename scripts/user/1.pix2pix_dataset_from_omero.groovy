@@ -268,27 +268,12 @@ def save4cellpose(img, label_img, ds_factor, listCrop = null, outputDir){
 	
 		if (listCrop == null) {
 			
-			downscaleImages(img, ds_factor)
-			def ds_img = IJ.getImage();
-			
-			for (i = 0; i < 9; i++) {
-				X = Math.floor(i % 3) * W;
-				Y = Math.floor(i / 3) * H;
-			
-				// CRéer une annotation rectangle
-				Roi square = new Roi(X, Y, W, H)
-
-				//image
-				ds_img.setRoi(square)
-				IJ.run(ds_img, "Duplicate...", "title=${id}-${i}.tif")
-				def imgA = IJ.getImage()
 				dir = new File(outputDir, "/datasets/cellpose/test")
 				dir.mkdirs()
-				IJ.saveAs(imgA, "Tiff", "${dir}/${id}-${i}.tif")
+				IJ.saveAs(img, "Tiff", "${dir}/${id}.tif")
 	
-				imgA.close()
-			}
-			
+				img.close()
+						
 		}else{
 			
 			downscaleImages(img, ds_factor)
