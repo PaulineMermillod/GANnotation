@@ -14,5 +14,7 @@ __pycache__/
 /models/
 /temp/
 /scripts/Cellpose_project/Brouillon script directories.groovy
+/scripts/.ipynb_checkpoints/*
+/scripts/bin/*
 
 WIP*
