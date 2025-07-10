@@ -212,8 +212,6 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, outputDir){
 //nuke_delta : 		rotation and shape of nuclei
 //density_array : 	SET your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
 kartoffelGenerator(n_image=81, image_size=crop_size, nuke_size=30, nuke_delta=13, density_array = [20, 25, 30, 40, 50], savePath="${outputDir}/datasets/pix2pix/test")
-	
-
 
 def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, outputDir){
 	
@@ -308,7 +306,7 @@ def save4cellpose(img, label_img, ds_factor, listCrop = null, outputDir){
 				def imgA = IJ.getImage()
 				dir = new File(outputDir, "/datasets/cellpose/train")
 				dir.mkdirs()
-				IJ.saveAs(imgA, "Tiff", "${dir}/${id}-${index}_16bit.tif")
+				IJ.saveAs(imgA, "Tiff", "${dir}/${id}-${index}.tif")
 	
 				//label_image
 				ds_labelimg.setRoi(square);

@@ -1,8 +1,8 @@
 /*
 This script is sorting TEST images from a directory "test_images" to sub-directories created with the original script "Sort_images_for_cellpose&pix2pix".
 Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
-	- "_16bit.tif" --> copied in dataset/sub_dataset/cellpose/group_X_test
-	- "_masks.tif" --> copied in result/masks_GT
+	- "_16bit.tif" --> copied in dataset/sub_dataset/cellpose/test
+	- "_masks.tif" --> copied in dataset/sub_dataset/cellpose/masks_GT
 	- "_comb.tif" --> not copied
 	- "_RGB.tif" --> not copied
 	- "_NB.tif" --> not copied
@@ -12,13 +12,13 @@ The script will change the name of test images to facilitate data analysis after
 
 /!\ Add custom tags in the name of test images to facilitate data analysis in this script.
 
+TODO le script crée un dossier test dans le dossier GT_masks
+
  */
 
-
 def path = "/home/biop/local/repo_GAN/gan-for-annotations/"
-def originalDir = new File("${path}datasets/0.test_images/")
-def directoriesDir = new File("${path}datasets/2.sub_datasets/cellpose/")
-def resultsDir = new File("${path}results/")
+def originalDir = new File("${path}datasets/0.test_images_512/")
+def directoriesDir = new File("${path}datasets/2.sub_datasets_512_temp/cellpose/")
 
 def listId = [] as Set
 
@@ -51,22 +51,27 @@ def copyFile = { File src, File dest ->
 }
 
 // Creating directories 
-def predGroup = new File(resultsDir, "masks_GT")
+def predGroup = new File(directoriesDir, "GT_masks")
 predGroup.mkdirs() // out of for loop because unique
 
+listId.each { id ->
+    if (id.endsWith("masks.tif")) {
+		def predName = id.replace("_masks.tif", "GT_masks.tif")
+        copyFile(new File(originalDir, id), new File(predGroup, predName))
+    }
+}
+
 for (dirName in listOfDirectories) {
-    def testGroup = new File(directoriesDir, "${dirName}_test")
+    def testGroup = new File(directoriesDir, "${dirName}/test")
     testGroup.mkdirs()
 
-    println "Création du groupe ${dirName}_test"
+    println "Création du groupe test dans ${dirName}"
 
 	// Copying files in the right directory
     listId.each { id ->
 		if (id.endsWith("16bit.tif")) {
-			def newName = id.replace("_16bit.tif", "_${dirName}_wo.tif") //change name of the image to facilitate data analysis
+			def newName = id.replace("_16bit.tif", "_${dirName}.tif") //change name of the image to facilitate data analysis
 			copyFile(new File(originalDir, id), new File(testGroup, newName))
-		}else if (id.endsWith("masks.tif")) {
-			copyFile(new File(originalDir, id), new File(predGroup, id))
 		}
     }
 }

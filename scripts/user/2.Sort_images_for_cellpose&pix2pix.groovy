@@ -1,42 +1,33 @@
 /*
 This script is sorting images from a directory "image_to_sort" to sub-directories created in the mean time.
 Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
-	- "_16bit.tif" --> copied in sub_dataset/cellpose/group_X
-	- "_masks.tif" --> copied in sub_dataset/cellpose/group_X
-	- "_comb.tif" --> copied in sub_dataset/pix2pix/group_X
+	- "_16bit.tif" --> copied in sub_dataset/cellpose/train
+	- "_masks.tif" --> copied in sub_dataset/cellpose/train
+	- "_comb.tif" --> copied in sub_dataset/pix2pix/train
 	- "_RGB.tif" --> not copied
 	- "_NB.tif" --> not copied
-The number of sub-directories will depend of the number of images in the original directory.
-For example, if you want 9 images per dir, be sure to have a number of images dividable by 9 and change the "currentIndex" value in the script
-
-/!\ You must remove test images from image_to_sort before execute the script.
 
  */
 
-def path = "/home/biop/local/repo_GAN/gan-for-annotations/datasets/"
-def originalDir = new File("${path}images_to_sort/")
-def outputDir = new File("${path}sub_datasets/")
+def originalDir = new File(new DirectoryChooser("Choose Ground Truth directory").getDirectory())
+def outputDir = new File(originalDir.parentFile, "sub_datasets")
+outputDir.mkdirs()
 
 def listId = [] as Set
-def validTags = ["16bit", "masks", "comb"]
 
-// Collecting image's id in list
+// Collecting image IDs
 originalDir.eachFile { file ->
     def parts = file.name.split('_')
     if (parts.size() < 2) return
 
-    def imageId = parts[0]
-    def imageTag = parts[1].replace(".tif", "")
-    
-    if (validTags.contains(imageTag)) {
-        listId << imageId
-    }
+    listId << parts[0]
 }
 
-// Randomizeing IDs in list
-def listIdShuffled = listId.toList()
-Collections.shuffle(listIdShuffled)
-println "IDs mélangés : ${listIdShuffled}"
+// Creating directories 
+def groupDirCellpose = new File(outputDir, "cellpose/train")
+def groupDirPix2pix = new File(outputDir, "pix2pix/train")
+groupDirCellpose.mkdirs()
+groupDirPix2pix.mkdirs()
 
 // Function to copy files
 def copyFile = { File src, File dest ->
@@ -48,30 +39,18 @@ def copyFile = { File src, File dest ->
     }
 }
 
-// Creating directories 
-def currentIndex = 9 // choose here the number of images per directories
+// Copying files in the right directory
+def cellposeTags = ["16bit.tif", "masks.tif"]
 
-while (currentIndex < listIdShuffled.size()) {
-    def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}")
-    def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}")
-    groupDirCellpose.mkdirs()
-    groupDirPix2pix.mkdirs()
-    def imagesToCopy = listIdShuffled.subList(0, currentIndex)
-
-    println "Création du groupe group-${currentIndex} avec ${imagesToCopy.size()} IDs"
-
-	// Copying files in the right directory
-    imagesToCopy.each { id ->
-        def basePath = originalDir.path + "/"
-
-        def file16bit = new File(basePath + "${id}_16bit.tif")
-        def fileMasks = new File(basePath + "${id}_masks.tif")
-        def fileComb = new File(basePath + "${id}_comb.tif")
-
-        copyFile(file16bit, new File(groupDirCellpose, "${id}_16bit.tif"))
-        copyFile(fileMasks, new File(groupDirCellpose, "${id}_masks.tif"))
-        copyFile(fileComb, new File(groupDirPix2pix, "${id}_comb.tif"))
-    }
-
-    currentIndex += 9
+listId.each { id ->
+	cellposeTags.each { tag ->
+		def file = new File(originalDir.path + "/" + "${id}_${tag}")
+		copyFile(file, new File(groupDirCellpose, "${id}_${tag}"))
+	}
+	def file = new File(originalDir.path + "/" + "${id}_" + "comb.tif")
+	copyFile(file, new File(groupDirPix2pix, "${id}_" + "comb.tif"))
 }
+
+return
+
+import ij.io.DirectoryChooser

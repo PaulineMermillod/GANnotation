@@ -1,7 +1,7 @@
 /*
 This script is sorting images from a directory "image_to_sort" to sub-directories created in the mean time.
 Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
-	- "_16bit.tif" --> copied in sub_dataset/cellpose/group_X
+	- "_16bit.tif" --> copied in sub_dataset/cellpose/group_X + replace "16bit.tif" by ".tif" to facilitate cellpose training
 	- "_masks.tif" --> copied in sub_dataset/cellpose/group_X
 	- "_comb.tif" --> copied in sub_dataset/pix2pix/group_X
 	- "_RGB.tif" --> not copied
@@ -14,8 +14,8 @@ For example, if you want 9 images per dir, be sure to have a number of images di
  */
 
 def path = "/home/biop/local/repo_GAN/gan-for-annotations/datasets/"
-def originalDir = new File("${path}images_to_sort/")
-def outputDir = new File("${path}sub_datasets/")
+def originalDir = new File("${path}1.image_to_sort_512/")
+def outputDir = new File("${path}2.sub_datasets_512_temp/")
 
 def listId = [] as Set
 def validTags = ["16bit", "masks", "comb"]
@@ -52,8 +52,8 @@ def copyFile = { File src, File dest ->
 def currentIndex = 9 // choose here the number of images per directories
 
 while (currentIndex < listIdShuffled.size()) {
-    def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}")
-    def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}")
+    def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}/train")
+    def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}/train")
     groupDirCellpose.mkdirs()
     groupDirPix2pix.mkdirs()
     def imagesToCopy = listIdShuffled.subList(0, currentIndex)
@@ -68,10 +68,11 @@ while (currentIndex < listIdShuffled.size()) {
         def fileMasks = new File(basePath + "${id}_masks.tif")
         def fileComb = new File(basePath + "${id}_comb.tif")
 
-        copyFile(file16bit, new File(groupDirCellpose, "${id}_16bit.tif"))
+        copyFile(file16bit, new File(groupDirCellpose, "${id}.tif")) //change name here to facilitate cellpose training
         copyFile(fileMasks, new File(groupDirCellpose, "${id}_masks.tif"))
         copyFile(fileComb, new File(groupDirPix2pix, "${id}_comb.tif"))
     }
 
     currentIndex += 9
 }
+println "fin du script"
