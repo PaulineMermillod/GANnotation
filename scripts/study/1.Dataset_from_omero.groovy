@@ -233,7 +233,9 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			int[] histogram = ip.getHistogram()
 			int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
 			double blackPixelsProportion = (double) blackPixels / crop_size**2
+			println ("BPP of ${id}-${i} = ${blackPixelsProportion}")
 			if (blackPixelsProportion > 0.96) {
+				imgB.close()
 				continue
 			}
 			listCrop.add(i)
@@ -246,8 +248,9 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			def imgA = IJ.getImage()
 	
 			//combine
-			imgA.show()
 			imgB.show()
+			imgA.show()
+			IJ.wait(50) // 50 ms pour laisser la fenêtre devenir active			
 			IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 			def combImg = IJ.getImage();
 			if (imageStatus == "training") {
