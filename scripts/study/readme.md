@@ -40,6 +40,12 @@ This script will :
 - faire la même chose avec les images test
 - s'assurer que les images test cellpose sont dans le groupe avec le dossier images train
 
+## 3 Augmented dataset
+
+### 3.1 Classical augmentation
+
+### 3.2 GAN augmentation 
+
  commande pix2pix : 
 
  train :
@@ -62,11 +68,26 @@ train :
 ``` python
 cellpose --train --dir /home/biop/cellpose_dataset/cellpose/group-72/ --pretrained_model cyto3 --chan 0 --chan2 0 --mask_filter _masks --model_name_out cellpose_finetune_group-72 --no_npy --use_gpu --verbose
 ```
+You can use the script : [commands_training.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_training.sh?ref_type=heads) to execute all the commands at once.
+
+Do not forget to give the permissions before run the script : 
+``` bash
+chmod +x commands_training.sh
+```
 
 test : 
 ``` python
 cellpose --dir /home/biop/cellpose_dataset/cellpose/group-81_test_512/ --pretrained_model /home/biop/cellpose_dataset/cellpose/group-81/models/cellpose_finetune_group-81 --chan 0 --chan2 0 --use_gpu --savedir /home/biop/cellpose_dataset/cellpose/masks_to_compare/ --save_tif --no_npy --verbose
 ```
+You can use the script : [commands_test.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_test.sh?ref_type=heads) to execute all the commands at once.
+
+Do not forget to give the permissions before run the script : 
+``` bash
+chmod +x commands_test.sh
+```
+
 ne pas oublier de faire une fois cellpose avec le modèle cyto3 sans finetuning. Dans ce cas, remplacer le chemin du modèle par "cyto3" uniquement et changer le nom des images output (à la main pour le moment)
 
-/!\ enregistrer les output dans "masks_to_compare" avec les masks GT des images test.
+/!\ enregistrer tous les output de chaque model dans "GT_masks" avec les masks GT des images test.
+
+/!\ ne pas oublier de faire les prédictions avec cyto3 pour comparer les performances. La création d'un folder "cyto3" dans le dossier cellpose n'a pas été implanter encore, il faut le faire à la main --> ne pas oublier d'ajouter le tag "_cyto3" dans le nom des images pour faciliter l'analyse des données.
