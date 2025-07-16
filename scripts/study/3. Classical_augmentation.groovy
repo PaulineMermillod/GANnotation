@@ -78,22 +78,24 @@ cellposeDirectory.eachFile(FileType.DIRECTORIES) { dir ->
                 count = count + 1
             } 
         } 
+    
+		// ==== Réduction aléatoire si trop d'images ====
+		def images = groupPath.listFiles().findAll { it.name.endsWith(".tif") && !it.name.contains("_masks") }
+		if (images.size() > 90) {
+		    println "Il y a ${images.size()} images. On réduit à 90 aléatoirement."
+			images.shuffle()
+			def toDelete = images.take(images.size() - 90)
+		    toDelete.each { imgFile ->
+		        def maskFile = new File(groupPath, imgFile.name.replace(".tif", "_masks.tif"))
+		        imgFile.delete()
+		        if (maskFile.exists()) maskFile.delete()
+		        println "Supprimé ${imgFile.name} et son mask"
+		    }
+		} else {
+		    println "Nombre d'images OK: ${images.size()}"
+		}
     }
-// ==== Réduction aléatoire si trop d'images ====
-def images = groupPath.listFiles().findAll { it.name.endsWith(".tif") && !it.name.contains("_masks") }
-if (images.size() > 90) {
-    println "Il y a ${images.size()} images. On réduit à 90 aléatoirement."
-    def toDelete = images.sort{ Math.random() }.take(images.size() - 90)
-    toDelete.each { imgFile ->
-        def maskFile = new File(groupPath, imgFile.name.replace(".tif", "_masks.tif"))
-        imgFile.delete()
-        if (maskFile.exists()) maskFile.delete()
-        println "Supprimé ${imgFile.name} et son mask"
-    }
-} else {
-    println "Nombre d'images OK: ${images.size()}"
 }
-
 println "Done"
 
 import ij.*
