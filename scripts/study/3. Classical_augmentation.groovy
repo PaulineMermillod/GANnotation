@@ -1,68 +1,104 @@
 /*
-ce script va augmenter un dataset en tournant et inversant les images.
+Ce script augmente un dataset en appliquant rotations et flips sur les images 
+et leurs masks associés (_masks.tif). 
+Il crée des noms explicites : 
+- _rot90, _rot180, _rot270
+- _flip
+- _flip_rot90, _flip_rot180, _flip_rot270
+
+TODO rajouter la possibilité de choisir quel groupe on veut augmenter et pas automatiquement sur tous les groupes parce que ça prend un certain temps.
  */
- 
+
+
 def path = new DirectoryChooser("Choose the cellpose directory").getDirectory()
 def cellposeDirectory = new File(path)
 
-for (file in cellposeDirectory) {
-    if (file.isDirectory() && file.name.startsWith("group")) {
-        def groupPath = new File(cellposeDirectory, "${file}/train")
-        groupPath.eachFile { img ->
-        	if (img.isFile() && ! img.name.contains("masks")) {
-        		def imgA = IJ.openImage("${groupPath}/${img}")
-        		def imgBName = img.replace(".tif", "_masks.tif")
-				def imgB = IJ.openImage("${groupPath}/${imgBName}")
-				
-				// ========= ROTATIONS =========
-				def rot_imgA = imgA.duplicate()
-				def rot_imgB = imgB.duplicate()
-				
-				[90, 180, 270].each { angle ->
-					rot_imgA.show()
-					IJ.run(rot_imgA, "Rotate...","angle=${angle} grid=1 interpolation=Bilinear")
-					IJ.saveAs(rot_imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug//711070-3_rot${angle}_16bit.tif")
-				    
-					rot_imgB.show()
-					IJ.run(rot_imgB, "Rotate...","angle=${angle} grid=1 interpolation=Bilinear")
-					IJ.saveAs(rot_imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug/711070-3_rot${angle}_masks.tif")
-					}
-					
-				// ========= FLIP HORIZONTAL + RE-ROTATIONS =========
-				IJ.run(rot_imgA, "Flip Horizontally", "")
-				IJ.saveAs(rot_imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug/711070-3_flip_16bit.tif")
-				            
-				IJ.run(rot_imgB, "Flip Horizontally", "")
-				IJ.saveAs(rot_imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug/711070-3_flip_masks.tif")
-				            
-				// Re-appliquer rotations sur flipped
-				index = 1
-				
-				[90, 180, 270].each { angle ->
-					def angleIndex = index*angle
-					IJ.run(rot_imgA, "Rotate...","angle=${angle} grid=1 interpolation=Bilinear")
-				    IJ.saveAs(rot_imgA, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug/711070-3_rot${angle}_hflip_rot${angle}_16bit.tif")
-				                
-					def re_rot_imgB = rot_imgB.duplicate()
-					IJ.run(re_rot_imgB, "Rotate...","angle=${angle} grid=1 interpolation=Bilinear")
-					IJ.saveAs(re_rot_imgB, "Tiff", "/home/biop/local/repo_GAN/gan-for-annotations/datasets/2.sub_datasets_512/cellpose/group-9/train_classicAug/711070-3_rot${angle}_hflip_rot${angle}_masks.tif")
-					index = index + 1
-					}
-        	}
-        }
-        
-        def suffix = file.name.split('-')[1]  // ex: "group-9"
-        def targetDir = new File(cellposeDirectory, suffix)
-        if (!targetDir.exists()) targetDir.mkdirs()
+// Parcours des sous-dossiers group-*
+cellposeDirectory.eachFile(FileType.DIRECTORIES) { dir ->
+    if (dir.name.startsWith("group")) {
+        def groupPath = new File(dir, "train")
+        groupPath.eachFile(FileType.FILES) { img ->
+        	count = 0
+            if (!img.name.contains("masks") && img.name.endsWith(".tif")) {
+                
+                def imgA = IJ.openImage(img.getAbsolutePath())
+                def imgBFile = new File(groupPath, img.name.replace(".tif", "_masks.tif"))
+                
+                if (!imgBFile.exists()) {
+                    println "Pas de mask pour ${img.name}"
+                    return
+                }
+                
+                def imgB = IJ.openImage(imgBFile.getAbsolutePath())
 
+                // ========== ROTATIONS ==========
+                [90, 180, 270].each { angle ->
+                    def rotA = imgA.duplicate()
+                    def rotB = imgB.duplicate()
+                    
+                    IJ.run(rotA, "Rotate...", "angle=${angle} grid=1 interpolation=Bilinear")
+                    IJ.run(rotB, "Rotate...", "angle=${angle} grid=1 interpolation=Bilinear")
+                    
+                    def newNameA = img.name.replace(".tif", "_rot${angle}.tif")
+                    def newNameB = img.name.replace(".tif", "_rot${angle}_masks.tif")
+                    
+                    IJ.saveAs(rotA, "Tiff", new File(groupPath, newNameA).getAbsolutePath())
+                    IJ.saveAs(rotB, "Tiff", new File(groupPath, newNameB).getAbsolutePath())
+                }
+                
+                // ========== FLIP ==========
+                def flipA = imgA.duplicate()
+                def flipB = imgB.duplicate()
+                
+                IJ.run(flipA, "Flip Horizontally", "")
+                IJ.run(flipB, "Flip Horizontally", "")
+                
+                def flipNameA = img.name.replace(".tif", "_flip.tif")
+                def flipNameB = img.name.replace(".tif", "_flip_masks.tif")
+                
+                IJ.saveAs(flipA, "Tiff", new File(groupPath, flipNameA).getAbsolutePath())
+                IJ.saveAs(flipB, "Tiff", new File(groupPath, flipNameB).getAbsolutePath())
+                
+                // ========== FLIP + RE-ROTATIONS ==========
+                [90, 180, 270].each { angle ->
+                    def reRotA = flipA.duplicate()
+                    def reRotB = flipB.duplicate()
+                    
+                    IJ.run(reRotA, "Rotate...", "angle=${angle} grid=1 interpolation=Bilinear")
+                    IJ.run(reRotB, "Rotate...", "angle=${angle} grid=1 interpolation=Bilinear")
+                    
+                    def newNameReA = img.name.replace(".tif", "_flip_rot${angle}.tif")
+                    def newNameReB = img.name.replace(".tif", "_flip_rot${angle}_masks.tif")
+                    
+                    IJ.saveAs(reRotA, "Tiff", new File(groupPath, newNameReA).getAbsolutePath())
+                    IJ.saveAs(reRotB, "Tiff", new File(groupPath, newNameReB).getAbsolutePath())
+                }
+                
+                println "Fini pour ${img.name}"
+                count = count + 1
+            } 
+        } 
+    }
+// ==== Réduction aléatoire si trop d'images ====
+def images = groupPath.listFiles().findAll { it.name.endsWith(".tif") && !it.name.contains("_masks") }
+if (images.size() > 90) {
+    println "Il y a ${images.size()} images. On réduit à 90 aléatoirement."
+    def toDelete = images.sort{ Math.random() }.take(images.size() - 90)
+    toDelete.each { imgFile ->
+        def maskFile = new File(groupPath, imgFile.name.replace(".tif", "_masks.tif"))
+        imgFile.delete()
+        if (maskFile.exists()) maskFile.delete()
+        println "Supprimé ${imgFile.name} et son mask"
+    }
+} else {
+    println "Nombre d'images OK: ${images.size()}"
+}
 
+println "Done"
 
-import fr.igred.omero.*
 import ij.*
-import ij.gui.Roi
-import fr.igred.omero.roi.*
-import ch.epfl.biop.ij2command.Rois2Labels
 import ij.IJ
 import ij.ImagePlus
 import ij.process.ImageProcessor
-import ij.WindowManager
+import groovy.io.FileType
+import ij.io.DirectoryChooser
