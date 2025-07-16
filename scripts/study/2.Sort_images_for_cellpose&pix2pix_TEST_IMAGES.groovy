@@ -59,7 +59,17 @@ listId.each { id ->
 		def predName = id.replace("_masks.tif", "_GT_masks.tif")
         copyFile(new File(originalDir, id), new File(predGroup, predName))
     }
+}
+
+def refGroup = new File(directoriesDir, "cyto3")
+refGroup.mkdirs() // out of for loop because unique
+
+listId.each { id ->
+    if (id.endsWith("masks.tif")) {
+		def refName = id.replace("_masks.tif", "_cyto3.tif")
+        copyFile(new File(originalDir, id), new File(refGroup, refName))
     }
+}
 
 for (dirName in listOfDirectories) {
     def testGroup = new File(directoriesDir, "${dirName}/test")
