@@ -16,9 +16,9 @@ TODO le script crée un dossier test dans le dossier GT_masks
 
  */
 
-def path = "/home/biop/local/repo_GAN/gan-for-annotations/"
-def originalDir = new File("${path}datasets/0.test_images_512/")
-def directoriesDir = new File("${path}datasets/2.sub_datasets_512_temp/cellpose/")
+def path = new File(new DirectoryChooser("Choose the 'group' directory").getDirectory())
+def originalDir = new File("${path}/1.test_images/")
+def directoriesDir = new File("${path}/2.sub_datasets/cellpose")
 
 def listId = [] as Set
 
@@ -56,10 +56,10 @@ predGroup.mkdirs() // out of for loop because unique
 
 listId.each { id ->
     if (id.endsWith("masks.tif")) {
-		def predName = id.replace("_masks.tif", "GT_masks.tif")
+		def predName = id.replace("_masks.tif", "_GT_masks.tif")
         copyFile(new File(originalDir, id), new File(predGroup, predName))
     }
-}
+    }
 
 for (dirName in listOfDirectories) {
     def testGroup = new File(directoriesDir, "${dirName}/test")
@@ -69,8 +69,8 @@ for (dirName in listOfDirectories) {
 
 	// Copying files in the right directory
     listId.each { id ->
-		if (id.endsWith("16bit.tif")) {
-			def newName = id.replace("_16bit.tif", "_${dirName}.tif") //change name of the image to facilitate data analysis
+		if (!id.endsWith("masks.tif")) {
+			def newName = id.replace(".tif", "_${dirName}.tif") //change name of the image to facilitate data analysis
 			copyFile(new File(originalDir, id), new File(testGroup, newName))
 		}
     }
@@ -79,3 +79,4 @@ for (dirName in listOfDirectories) {
 print "Done"
 
 import groovy.io.FileType
+import ij.io.DirectoryChooser

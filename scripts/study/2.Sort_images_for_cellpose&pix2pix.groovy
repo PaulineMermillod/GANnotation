@@ -12,13 +12,12 @@ For example, if you want 9 images per dir, be sure to have a number of images di
 /!\ You must remove test images from image_to_sort before execute the script.
 
  */
-
-def path = "/home/biop/local/repo_GAN/gan-for-annotations/datasets/"
-def originalDir = new File("${path}1.image_to_sort_512/")
-def outputDir = new File("${path}2.sub_datasets_512_temp/")
+def path = new File(new DirectoryChooser("Choose the 'group' directory").getDirectory())
+def originalDir = new File("${path}/1.images_to_sort/")
+def outputDir = new File("${path}/2.sub_datasets/")
+outputDir.mkdirs()
 
 def listId = [] as Set
-def validTags = ["16bit", "masks", "comb"]
 
 // Collecting image's id in list
 originalDir.eachFile { file ->
@@ -27,10 +26,7 @@ originalDir.eachFile { file ->
 
     def imageId = parts[0]
     def imageTag = parts[1].replace(".tif", "")
-    
-    if (validTags.contains(imageTag)) {
-        listId << imageId
-    }
+    listId << imageId
 }
 
 // Randomizeing IDs in list
@@ -64,7 +60,7 @@ while (currentIndex < listIdShuffled.size()) {
     imagesToCopy.each { id ->
         def basePath = originalDir.path + "/"
 
-        def file16bit = new File(basePath + "${id}_16bit.tif")
+        def file16bit = new File(basePath + "${id}.tif")
         def fileMasks = new File(basePath + "${id}_masks.tif")
         def fileComb = new File(basePath + "${id}_comb.tif")
 
@@ -76,3 +72,5 @@ while (currentIndex < listIdShuffled.size()) {
     currentIndex += 9
 }
 println "fin du script"
+
+import ij.io.DirectoryChooser
