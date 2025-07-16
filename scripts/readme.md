@@ -49,7 +49,9 @@ cd /local/repo_gan/pytorch-CycleGAN-and-pix2pix/
 
 Training
 ``` python
-cellpose --train --dir /your/path/to/datasets/cellpose/train --pretrained_model cyto3 --chan 0 --chan2 0 --mask_filter _masks  --model_name_out cellpose_model_finetune --no_npy --use_gpu --verbose```
+python train.py --dataroot /home/biop/local/repo_GAN/pytorch-CycleGAN-and-pix2pix/datasets/datasets/pix2pix/ --name pix2pix_model_finetuned_03.07.2025 --model pix2pix --direction BtoA
+```
+
 Pix2pix will recognize folders "train" and "test" so no need to precize "/train" at the end of the path:
 
 The fine tuned model will be stored in ./checkpoints/
