@@ -1,5 +1,4 @@
 /*
-Script Groovy pour Fiji/ImageJ
 Transfère les images générées par pix2pix dans le dossier train de cellpose.
 
 - Attend un dossier datasets/cellpose
@@ -12,57 +11,77 @@ Transfère les images générées par pix2pix dans le dossier train de cellpose.
 */
 
 import ij.IJ
-import ij.io.Opener
+import ij.io.DirectoryChooser
 
 // Demander chemin vers datasets
-def path2dataset = new File(new DirectoryChooser("Select path to /datasets/").getDirectory())
-def cellposeDirectory = new File(path2dataset, "cellpose")
-
-// S'assurer que le dossier existe
-if (!cellposeDirectory.exists()) {
-    println "Erreur : dossier ${cellposeDirectory} n'existe pas."
+def chooser = new DirectoryChooser("Select path to /cellpose/ (output of pix2pix)")
+def path = chooser.getDirectory()
+if (path == null) {
+    println "Aucun dossier sélectionné. Script arrêté."
     return
 }
 
+def cellposeDirectory = new File(path)
+
 // Parcourir les dossiers dans cellpose
-cellposeDirectory.eachFile { file ->
+for (file in cellposeDirectory.listFiles()) {
     if (file.isDirectory() && file.name.startsWith("pix2pix")) {
-        def suffix = file.name.split('-')[1]  // ex: "group-9"
-        def targetDir = new File(cellposeDirectory, suffix)
+        def suffix = file.name.split('_')[1]
+        def targetDir = new File(cellposeDirectory, "${suffix}/train/")
         if (!targetDir.exists()) targetDir.mkdirs()
 
         println "Traitement du dossier ${file.name} -> ${targetDir}"
 
-        // Parcourir les fichiers dans le dossier pix2pix_X
-        file.eachFile { imageFile ->
+        def completePath = new File(file, "test_latest/images/")
+        println completePath
+        if (!completePath.exists()) {
+            println "Pas de sous-dossier images dans ${file.name}."
+            continue
+        }
+
+        for (imageFile in completePath.listFiles()) {
             def imageName = imageFile.name
-            def baseName = imageName.tokenize('_')[0]
+            def newName = imageName.tokenize('_')[0]
 
             if (imageName.contains("_fake")) {
-                // ouvrir et sauvegarder image
                 def imp = IJ.openImage(imageFile.getAbsolutePath())
+                if (imp == null) {
+                    println "Impossible d'ouvrir ${imageName}"
+                    continue
+                }
                 IJ.run(imp, "16-bit", "")
-                IJ.saveAs(imp, "Tiff", new File(targetDir, "${baseName}_16bit.tif").getAbsolutePath())
+                IJ.saveAs(imp, "Tiff", new File(targetDir, "${newName}.tif").getAbsolutePath())
                 imp.close()
-                println "Image ${imageName} -> ${baseName}.tif copiée"
+                println "Image ${imageName} -> ${newName}.tif copiée"
 
             } else if (imageName.contains("_real_A.png")) {
-                // ouvrir, umasker et sauvegarder
                 def imp = IJ.openImage(imageFile.getAbsolutePath())
+                if (imp == null) {
+                    println "Impossible d'ouvrir ${imageName}"
+                    continue
+                }
                 IJ.run(imp, "16-bit", "")
-                IJ.setAutoThreshold(imp, "Default no-reset")
+                IJ.setAutoThreshold(imp, "Default dark no-reset")
+                imp.show()
                 IJ.setThreshold(126, 255, "raw")
                 IJ.run(imp, "Analyze Particles...", "show=[Count Masks] clear")
-                IJ.saveAs(imp, "Tiff", new File(targetDir, "${baseName}_masks.tif").getAbsolutePath())
+                def mask = IJ.getImage()
+				mask.show()
+                IJ.saveAs(mask, "Tiff", new File(targetDir, "${newName}_masks.tif").getAbsolutePath())
+                
+                // fermeture
+                imp.changes = false
+				mask.changes = false
                 imp.close()
-                println "Masque ${imageName} -> ${baseName}_masks.tif généré"
+                mask.close()
+                println "Masque ${imageName} -> ${newName}_masks.tif généré"
             }
         }
 
-        // Supprimer le dossier pix2pix_X après traitement
-        file.eachFile { it.delete() }
+        /* Supprimer le dossier pix2pix_X après traitement
+        file.listFiles().each { it.delete() }
         file.delete()
-        println "Dossier ${file.name} supprimé après transfert."
+        println "Dossier ${file.name} supprimé après transfert."*/
     }
 }
 
