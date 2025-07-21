@@ -134,7 +134,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir){
 	IJ.run("Close All", "")
 	imp.show()
 	rm.reset()
-	crop_size =  512 //CHANGE HERE the wanted size of the crop. Must be 128, 256, 512 etc
+	crop_size =  256 //CHANGE HERE the wanted size of the crop. Must be 128, 256, 512 etc
 	ds = (crop_size*3)/imp.getWidth() //compute downscale factor
 	X = imp.getWidth() * ds;
 	Y = imp.getHeight() * ds;
@@ -234,7 +234,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
 			double blackPixelsProportion = (double) blackPixels / crop_size**2
 			println ("BPP of ${id}-${i} = ${blackPixelsProportion}")
-			if (blackPixelsProportion > 0.96) {
+			if (blackPixelsProportion > 0.967) {
 				imgB.close()
 				continue
 			}
