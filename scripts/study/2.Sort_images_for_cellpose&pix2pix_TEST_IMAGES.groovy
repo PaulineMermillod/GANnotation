@@ -53,6 +53,7 @@ def copyFile = { File src, File dest ->
 // Creating directories 
 def predGroup = new File(directoriesDir, "GT_masks")
 predGroup.mkdirs() // out of for loop because unique
+println "Création du groupe GT_masks"
 
 listId.each { id ->
     if (id.endsWith("masks.tif")) {
@@ -63,10 +64,11 @@ listId.each { id ->
 
 def refGroup = new File(directoriesDir, "cyto3")
 refGroup.mkdirs() // out of for loop because unique
+println "Création du groupe cyto3"
 
 listId.each { id ->
-    if (id.endsWith("masks.tif")) {
-		def refName = id.replace("_masks.tif", "_cyto3.tif")
+    if (!id.endsWith("masks.tif")) {
+		def refName = id.replace(".tif", "_cyto3.tif")
         copyFile(new File(originalDir, id), new File(refGroup, refName))
     }
 }
