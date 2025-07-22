@@ -47,7 +47,7 @@ def copyFile = { File src, File dest ->
 // Creating directories 
 def currentIndex = 9 // choose here the number of images per directories
 
-while (currentIndex < listIdShuffled.size()) {
+while (currentIndex <= listIdShuffled.size()) {
     def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}/train")
     def groupDirPix2pix = new File(outputDir, "pix2pix/group-${currentIndex}/train")
     groupDirCellpose.mkdirs()
