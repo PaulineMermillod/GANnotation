@@ -143,7 +143,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir){
 	id = image_wpr.getId()
 	
 	//select channel here
-	IJ.run("Make Substack...", "channels=5");
+	IJ.run("Make Substack...", "channels=2");
 	def img16bit = IJ.getImage();
 	//IJ.run(img16bit, "Gray", ""); //Change the lookup table here
 	IJ.resetMinAndMax(img16bit);

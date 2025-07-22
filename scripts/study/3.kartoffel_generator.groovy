@@ -11,7 +11,7 @@ import java.io.File
 def image_size = 256
 def nuke_size = 20 //tips : 30 if image_size = 512
 def nuke_delta = 13
-def n_image = 9
+def n_image = 81
 def density_array = [15, 20, 35, 50]
 
 // === Functions ===

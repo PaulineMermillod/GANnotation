@@ -12,7 +12,7 @@ For example, if you want 9 images per dir, be sure to have a number of images di
 /!\ You must remove test images from image_to_sort before execute the script.
 
  */
-def path = new File(new DirectoryChooser("Choose the 'group' directory").getDirectory())
+def path = new File(new DirectoryChooser("Choose the main directory").getDirectory())
 def originalDir = new File("${path}/1.images_to_sort/")
 def outputDir = new File("${path}/2.sub_datasets/")
 outputDir.mkdirs()
