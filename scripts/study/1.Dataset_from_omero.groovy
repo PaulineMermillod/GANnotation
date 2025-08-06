@@ -17,6 +17,11 @@ This script will :
 	/!\ Don't forget to change the number of fake masks you want to generate at the bottom of the script (in the kartoffel generator function)
  */
 
+// variables :
+
+crop_size = 512 //the wanted size of the crop. Must be 128, 256, 512 etc
+channel = 2 //the wanted channel of your image. The dataset used is specified in the main readme.md. 2 = High contrast DPC, 3 = Brightfield, 4 = EGFP, 5 = mCherry H2B
+
 //Output dir 
 
 def dir = new File(new DirectoryChooser("Choose the output directory").getDirectory())
@@ -94,7 +99,7 @@ println map.size()
 def processImage(user_client, image_wpr, unsortedDir, testDir){
 	def imageName = image_wpr.getName()
 	def imp = image_wpr.toImagePlus(user_client)
-	IPA(imp, imageName, image_wpr, user_client, map, unsortedDir, testDir)
+	IPA(imp, imageName, image_wpr, user_client, map, unsortedDir, testDir, crop_size, channel)
 	
 	
 }
@@ -130,11 +135,10 @@ def processProject( user_client, project_wpr, unsortedDir, testDir){
 }
 
 
-def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir){
+def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir, crop_size, channel){
 	IJ.run("Close All", "")
 	imp.show()
 	rm.reset()
-	crop_size =  256 //CHANGE HERE the wanted size of the crop. Must be 128, 256, 512 etc
 	ds = (crop_size*3)/imp.getWidth() //compute downscale factor
 	X = imp.getWidth() * ds;
 	Y = imp.getHeight() * ds;
@@ -143,7 +147,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir){
 	id = image_wpr.getId()
 	
 	//select channel here
-	IJ.run("Make Substack...", "channels=2");
+	IJ.run("Make Substack...", "channels=${channel}");
 	def img16bit = IJ.getImage();
 	//IJ.run(img16bit, "Gray", ""); //Change the lookup table here
 	IJ.resetMinAndMax(img16bit);
