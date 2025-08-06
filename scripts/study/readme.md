@@ -10,18 +10,18 @@ The "study" workflow allow you to create different datasets with different among
 
 
 ## 2. Save images locally from OMERO 
-- use the script : [pix2pix_dataset_from_OMERO.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/pix2pix_dataset_from_omero.groovy)
+- Use the script : [1.Dataset_from_OMERO.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/1.Dataset_from_omero.groovy?ref_type=heads)
 
 
 This script will : 
-- connect to your dataset on OMERO
-- open images from the dataset one by one 
+- Connect to your dataset on OMERO
+- Open images from the dataset one by one 
 
 /!\ You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
 - for Training images :
-	- resize and downscale if needed 
-	- change the caracteristics (RGB, 8bits, 16bits, 32bits)
-	- crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
+	- Resize and downscale if needed 
+	- Change the caracteristics (RGB, 8bits, 16bits, 32bits)
+	- Crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
 	- generate corresponding label images and masks for the differents trainings.
 	- save them all in folders
 - for Test images :
@@ -82,40 +82,69 @@ python test.py --dataroot ~/2.sub_datasets/pix2pix/ --name pix2pix_group-X --mod
 * Change --crop_size and --load_size with the size of your ouput
 * Change --num_test depending on the number of test images. Juste make sur that the number is higher than the actual number of test images or it will stop early.
 
+To automatize the running of the x bash commands, I recommend to use the shell files : [commands_training_pix2pix.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_training_pix2pix.sh?ref_type=heads) and [commands_test_pix2pix.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_test_pix2pix.sh?ref_type=heads). 
+
+Do not forget to give the permissions before run the script : 
+``` bash
+chmod +x commands_training_pix2pix.sh commands_test_pix2pix.sh
+```
+
 After the generating, use the script : [4.sort_pix2pix_generated_images.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/4.sort_pix2pix_generated_images.groovy?ref_type=heads) to sort and rename every artificial crops.
 
 This script will :
-* move artificals crops from ~/2.subdatasets/cellpose/pix2pix_group-X/test_latest/images to ~/2.subdatasets/cellpose/group-X/train/
-* rename ...
+- move artificals crops from ~/2.subdatasets/cellpose/pix2pix_group-X/test_latest/images to ~/2.subdatasets/cellpose/group-X/train/
+- Turn mask images into label images (using thresholding)
+- rename crops according to their function : 
+	- X_fake_B.png --> X.tif
+	- X_real_A.png --> X_masks.tif
 
-- utiliser le script sort_pix2pix_generated_images pour copier les images de pis2pis dans les dossiers train de cellpose
+This nomenclature will allow cellpose to differenciate the mask from the original crop. 
 
-commandes cellpose : 
+Each train folder of each group folder is now composed of 180 crops : 90 real or real-looking crops and 90 masks, ready for the cellpose training.
 
-train :
-``` python
-cellpose --train --dir /home/biop/cellpose_dataset/cellpose/group-72/ --pretrained_model cyto3 --chan 0 --chan2 0 --mask_filter _masks --model_name_out cellpose_finetune_group-72 --no_npy --use_gpu --verbose
+## 4. Cellpose training and prediction 
+
+You will now perform a cellpose finetuning of cyto3 model with each of datasets countaning different amount of real and artificial crops.
+
+Run the "cellpose" environnement :
+``` bash
+source activate cellpose
 ```
-You can use the script : [commands_training.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_training.sh?ref_type=heads) to execute all the commands at once.
+### Training
+
+```bash
+cellpose --train --dir ~/2.sub_datasets/cellpose/group-X/train/ --pretrained_model cyto3 --chan 0 --chan2 0 --mask_filter _masks --model_name_out cellpose_finetune_group-X --no_npy --use_gpu --verbose
+```
+The model will be saved in ~/2.sub_datasets/cellpose/group-X/train/models/
+
+### Prediction
+
+```bash
+cellpose --dir ~/2.sub_datasets/cellpose/group-X/test/ --pretrained_model ~/2.sub_datasets/cellpose/group-X/train/models/cellpose_finetune_group-X --chan 0 --chan2 0 --use_gpu --savedir ~/2.sub_datasets/cellpose/GT_masks/ --save_tif --no_npy --verbose
+```
+Choose the savedir to have all the predictions of each model in one directory with the ground truth masks ! All of them will be compared to the GT at the end of the workflow.
+
+/!\ Do not forget to make a prediction with cyto3 non-finetuned.
+
+To automatize the running of the 10 bash commands, I recommend to use the shell files : [commands_training_GAN.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_training_GAN.sh?ref_type=heads) and [commands_test_GAN.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_test_GAN.sh?ref_type=heads). 
 
 Do not forget to give the permissions before run the script : 
 ``` bash
-chmod +x commands_training.sh
+chmod +x commands_training_GAN.sh commands_test_GAN.sh
 ```
+All the predictions will be saved in the same folder (GT_Masks) with GT masks to be compared.
 
-test : 
-``` python
-cellpose --dir /home/biop/cellpose_dataset/cellpose/group-81_test_512/ --pretrained_model /home/biop/cellpose_dataset/cellpose/group-81/models/cellpose_finetune_group-81 --chan 0 --chan2 0 --use_gpu --savedir /home/biop/cellpose_dataset/cellpose/masks_to_compare/ --save_tif --no_npy --verbose
-```
-You can use the script : [commands_test.sh](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/commands_test.sh?ref_type=heads) to execute all the commands at once.
+## 5. Comparison with Masks instant Comparator
 
-Do not forget to give the permissions before run the script : 
-``` bash
-chmod +x commands_test.sh
-```
+On FIJI, open the script : [automatize_MiC.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/automatize_MiC.groovy?ref_type=heads)
 
-ne pas oublier de faire une fois cellpose avec le modèle cyto3 sans finetuning. Dans ce cas, remplacer le chemin du modèle par "cyto3" uniquement et changer le nom des images output (à la main pour le moment)
+This script will open every predictions in the folder "GT_masks" and compare them with the corresponding GT mask using MiC.
 
-/!\ enregistrer tous les output de chaque model dans "GT_masks" avec les masks GT des images test.
+Once the script is done running, save the window named "Masks comparison Object with IoU threshold" as a csv. 
 
-/!\ ne pas oublier de faire les prédictions avec cyto3 pour comparer les performances. La création d'un folder "cyto3" dans le dossier cellpose n'a pas été implanter encore, il faut le faire à la main --> ne pas oublier d'ajouter le tag "_cyto3" dans le nom des images pour faciliter l'analyse des données.
+Do the same for every condition : without GAN, classical augmentation and GAN augmentation. At the end you will have 3 csv.
+
+## 6. Data visualization 
+
+Use the jupyter notebook : 
+
