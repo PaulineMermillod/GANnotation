@@ -234,7 +234,6 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			// Create a rectangle annotation
 			ij.gui.Roi square = new ij.gui.Roi(X, Y, W, H)
 
-	
 			//mask_image
 			ds_maskimg.setRoi(square);
 			IJ.run(ds_maskimg, "Duplicate...", "title=${globalIndex}_B.tif");
@@ -245,7 +244,6 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			int[] histogram = ip.getHistogram()
 			int blackPixels = histogram[0] // Number of black pixels (value 0)
 			double blackPixelsProportion = (double) blackPixels / crop_size**2
-			println ("BPP of ${id}-${i} = ${blackPixelsProportion}")
 			if (blackPixelsProportion > 0.967) {
 				imgB.close()
 				continue
