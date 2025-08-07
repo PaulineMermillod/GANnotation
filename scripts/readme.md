@@ -8,4 +8,4 @@ Since this part of my project was not finished, some questions are always not an
 
 - If we train a cellpose model on one train image dowscaled and croped. Will the model work as well on the rest of test images, not dowscaled and not croped ? 
 
-![alt text](image.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/User.lennyFace.png?inline=false)
