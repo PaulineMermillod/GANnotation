@@ -1,5 +1,9 @@
 #!/bin/bash
 
+git clone https://github.com/junyanz/pytorch-CycleGAN-and-pix2pix.git
+
+cd pytorch-CycleGAN-and-pix2pix
+
 source activate pix2pix
 
 echo $CONDA_DEFAULT_ENV
@@ -7,31 +11,31 @@ echo $CONDA_DEFAULT_ENV
 sleep 3
 
 echo "Starting group-9:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-9/ --name pix2pix_group-9 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-9/ --name pix2pix_group-9 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-18:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-18/ --name pix2pix_group-18 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-18/ --name pix2pix_group-18 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-27:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-27/ --name pix2pix_group-27 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-27/ --name pix2pix_group-27 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-36:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-36/ --name pix2pix_group-36 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-36/ --name pix2pix_group-36 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-45:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-45/ --name pix2pix_group-45 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-45/ --name pix2pix_group-45 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-54:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-54/ --name pix2pix_group-54 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-54/ --name pix2pix_group-54 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-63:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-63/ --name pix2pix_group-63 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-63/ --name pix2pix_group-63 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-72:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-72/ --name pix2pix_group-72 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-72/ --name pix2pix_group-72 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 echo "Starting group-81:"
-python train.py --dataroot /home/biop/2.sub_datasets_GAN/pix2pix/group-81/ --name pix2pix_group-81 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot /PATH/TO/2.sub_datasets/pix2pix/group-81/ --name pix2pix_group-81 --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 
 source deactivate pix2pix
 
