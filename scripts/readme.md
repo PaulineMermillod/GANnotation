@@ -4,14 +4,14 @@ This workflow aim to ease your annotation effort in the segmentation of the imag
 
 # Step-by-step workflow :
 
-## 1. Annotations on QuPath :
+## 0. Annotations on QuPath :
 - Create a QuPath project
-- Charge your images from OMERO
+- Load your images from OMERO
 - Make your annotations
 - Upload the annotations on OMERO (Extensions > OMERO-RAW > send to OMERO)
 
 
-## 2. Save images locally from OMERO 
+## 1. Save images locally from OMERO 
 - use the script : [pix2pix_dataset_from_OMERO](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/pix2pix_dataset_from_omero.groovy?ref_type=heads)
 
 
@@ -33,11 +33,11 @@ This script will :
 /!\ Don't forget to change : 
 - the crop_size variable line 136 --> must be 256, 512, 1024 to be compatible with pix2pix
 - the parameters of kartoffelGenerator() at line 214 :
-    - n_image : 		change the number of "fake mask" you want. It depends of the wanted ratio real/fake images in your dataset. See readme.md to more infos
-    - image_size : 		size of the image, must be the same as your training set (crop_size)
-    - nuke_size :		size of nuclei 
-    - nuke_delta : 		rotation and shape of nuclei
-    - density_array : 	set your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
+    - **n_image** : 		change the number of "fake mask" you want. It depends of the wanted ratio real/fake images in your dataset. See readme.md to more infos
+    - **image_size** : 		size of the image, must be the same as your training set (crop_size)
+    - **nuke_size** :		size of nuclei 
+    - **nuke_delta** : 		rotation and shape of nuclei
+    - **density_array** : 	set your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
  
 
 ## 3. Run pix2pix

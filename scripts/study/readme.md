@@ -2,14 +2,14 @@ The "study" workflow allow you to create different datasets with different among
 
 # Step-by-step workflow
 
-## 1. Annotations on QuPath :
+## 0. Annotations on QuPath :
 - Create a QuPath project
-- Charge your images from OMERO
+- Load your images from OMERO
 - Make your annotations
 - Upload the annotations on OMERO (Extensions > OMERO-RAW > send to OMERO)
 
 
-## 2. Save images locally from OMERO 
+## 1. Save images locally from OMERO 
 - Use the script : [1.Dataset_from_OMERO.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/1.Dataset_from_omero.groovy?ref_type=heads)
 
 
@@ -20,45 +20,80 @@ This script will :
 /!\ You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
 - for Training images :
 	- Resize and downscale if needed 
-	- Change the caracteristics (RGB, 8bits, 16bits, 32bits)
+	- Change the caracteristics (RGB, 8bits, 16bits)
 	- Crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
-	- generate corresponding label images and masks for the differents trainings.
-	- save them all in folders
+	- Generate corresponding label images and masks for the differents trainings : 
+		- **X.tif** : 			original crop
+		- **X_masks.tif** : 	label image of the original crop
+		- **X_comb.tif** : 		combinaison of the original crop and the mask of ROIs --> for pix2pix training
+	- save them all in the folder "1.images_to_sort"
 - for Test images :
 	- resize and downscale if needed
-	- save them all in the folder "1.images_to_sort" 
+	- Change the caracteristics (RGB, 8bits, 16bits)
+	- Crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
+	- Generate corresponding label images and masks for the differents trainings : 
+		- **X.tif** : 			original crop
+		- **X_masks.tif** : 	label image of the original crop
+	- save them all in the folder "1.test_images" 
 		
-/!\ Don't forget to change : 
-- the crop_size variable line 136 --> must be 256, 512, 1024 to be compatible with pix2pix
-- the parameters of kartoffelGenerator() at line 214 :
-    - **n_image** : 		change the number of "fake mask" you want. It depends of the wanted ratio real/fake images in your dataset. See readme.md to more infos
-    - **image_size** : 		size of the image, must be the same as your training set (crop_size)
-    - **nuke_size** :		size of nuclei 
-    - **nuke_delta** : 		rotation and shape of nuclei
-    - **density_array** : 	set your wanted densities. It can contain as much step as you want (below n_image). Tips : stay in range 10 ~ 50
- 
-- faire la même chose avec les images test : [2.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/2.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy?ref_type=heads)
+/!\ don't forget to change variables in the beginning of the script
+
+![alt text](image.png)
+
+## 2. Build sub-datasets 
+- Use the script [2.Sort_images_for_cellpose&pix2pix.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/2.Sort_images_for_cellpose&pix2pix.groovy?ref_type=heads)
+
+This script will : 
+- Create as many sub-folders as you need to build your sub-datasets depending of how many crops you want per sub-folder.
+
+**Example** : You have 90 crops in images_to_sort's folder and you want 9 crops in the first sub-folder, then 18 in the next, 27 in the next etc. Set the variable number_of_crops_per_folders to "9" and the script will compute how many folders it will need to create. In this case 10 = 90 / 9. 
+
+- Look at every crops in ./1.images_to_sort/
+- Copy crops in the right sub-folder : 
+	- **X.tif** --> copied in sub_dataset/cellpose/group_X/train
+	- **X_masks.tif** --> copied in sub_dataset/cellpose/group_X/train
+	- **X_comb.tif** --> copied in sub_dataset/pix2pix/group_X/train
+
+> [!WARNING]
+> If you handpicked the test images from the 1.image_to_sort's folder, do not forget to remove these images from the training set. If you used the fullImageAnnotation "Test" no problem. 
+
+![alt text](image-3.png)
+
+- Use the script : [2.1.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/2.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy?ref_type=heads)
+
+This script will : 
+- Create "test" folders in every sub-folders created by the previous script.
+- Copy crops in the right sub-folder : 
+	- **X.tif** --> copied in sub_dataset/cellpose/group_X/test
+	- **X_masks.tif** --> copied in sub_dataset/cellpose/GT_masks
+- Create "GT_masks" folder to contain the ground truth masks and the prediction masks of each models to compare them.
+- Create "cyto3" folder to contain test crops to predict with non-fintuned model cyto3
+
+![alt text](image-2.png)
 
 ## 3 Augmented dataset
 
-Once you have created the dataset : "2.sub_datasets" you can augment it with a **classical augmentation** (images flip and rotation) or a **GAN augmentation** (with artificail images). 
+Once you have created datasets : "2.sub_datasets" you can augment them with a **classical augmentation** (images flip and rotation) or a **GAN augmentation** (with artificail images). 
 
 ### 3.1 Classical augmentation
 
 * use the script : [3.Classical_augmentation.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/3.%20Classical_augmentation.groovy?ref_type=heads)
 
 This script will :
-* open every folders created by the previous script ("group-9", "group-18" etc) 
-* perform 1 inversion and 3 rotations for each crop (the original and the inverted) and save 7 new crops from 1 crop
-* compute the total number of crops in the folder after augmented every crops 
-* reduce the dataset size to 90 crops (or a given number) --> crops to be deleted are randomly choosen
+* Open every folders created by the previous script ("group-9", "group-18" etc) 
+* Perform 1 inversion and 3 rotations for each crop (the original and the inverted) and save 7 new crops from 1 crop
+* Compute the total number of crops in the folder after augmented every crops 
+* Reduce the dataset size to 90 crops (or a given number) if too many crops generated --> crops to be deleted are randomly choosen
+* Augment the dataset size to 90 crops if not enough crops generated --> make 45° rotations
+
+![alt text](image-4.png)
 
 TODO : make it generate only the needed number of crops instaed of deleting them after because it is time consuming
 
 ### 3.2 GAN augmentation 
 
 To generate artificial crops :
-- Open a beash terminal 
+- Open a bash terminal 
 - Run the pix2pix env : 
 ``` bash
 source activate pix2pix
@@ -67,7 +102,7 @@ cd /local/repo_gan/pytorch-CycleGAN-and-pix2pix/
 
 Training :
 ``` python
-python train.py --dataroot ~/2.sub_datasets/pix2pix/ --name pix2pix_group-X --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
+python train.py --dataroot PATH/TO/2.sub_datasets/pix2pix/ --name pix2pix_group-X --model pix2pix --dataset_mode aligned --direction BtoA --preprocess crop --crop_size 256 --load_size 256
 ```
 * Change --crop_size and --load_size with the size of your input. Especially for 256 crops input, if generated with the [script 1](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/1.Dataset_from_omero.groovy?ref_type=heads), it can be 255 and 257 crops.
 * Pix2pix will recognize folders "train" and "test" in the pix2pix'main folder so no need to precize "/train" at the end of the path.
@@ -75,7 +110,7 @@ python train.py --dataroot ~/2.sub_datasets/pix2pix/ --name pix2pix_group-X --mo
 
 Generating : 
 ``` python
-python test.py --dataroot ~/2.sub_datasets/pix2pix/ --name pix2pix_group-X --model pix2pix --direction BtoA --results_dir ~/2.sub_datasets/cellpose/ --preprocess crop --crop_size 256 --load_size 256 --num_test 90
+python test.py --dataroot PATH/TO/2.sub_datasets/pix2pix/ --name pix2pix_group-X --model pix2pix --direction BtoA --results_dir PATH/TO/2.sub_datasets/cellpose/ --preprocess crop --crop_size 256 --load_size 256 --num_test 90
 
 ```
 
@@ -146,5 +181,10 @@ Do the same for every condition : without GAN, classical augmentation and GAN au
 
 ## 6. Data visualization 
 
-Use the jupyter notebook : 
+Use the jupyter notebook [6.data_analysis.ipynb](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/6.data_analysis.ipynb?ref_type=heads) to visualite data.
 
+Example : 
+
+![alt text](image-5.png)
+
+![alt text](image-6.png)
