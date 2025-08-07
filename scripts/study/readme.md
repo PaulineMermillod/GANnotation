@@ -17,7 +17,9 @@ This script will :
 - Connect to your dataset on OMERO
 - Open images from the dataset one by one 
 
-/!\ You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
+> [!WARNING] 
+> You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
+
 - for Training images :
 	- Resize and downscale if needed 
 	- Change the caracteristics (RGB, 8bits, 16bits)
@@ -38,7 +40,7 @@ This script will :
 		
 /!\ don't forget to change variables in the beginning of the script
 
-![alt text](image.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.smallFolderTree.png?inline=false)
 
 ## 2. Build sub-datasets 
 - Use the script [2.Sort_images_for_cellpose&pix2pix.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/2.Sort_images_for_cellpose&pix2pix.groovy?ref_type=heads)
@@ -57,7 +59,7 @@ This script will :
 > [!WARNING]
 > If you handpicked the test images from the 1.image_to_sort's folder, do not forget to remove these images from the training set. If you used the fullImageAnnotation "Test" no problem. 
 
-![alt text](image-3.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.halfFolderTree.png?inline=false)
 
 - Use the script : [2.1.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/2.Sort_images_for_cellpose&pix2pix_TEST_IMAGES.groovy?ref_type=heads)
 
@@ -69,7 +71,7 @@ This script will :
 - Create "GT_masks" folder to contain the ground truth masks and the prediction masks of each models to compare them.
 - Create "cyto3" folder to contain test crops to predict with non-fintuned model cyto3
 
-![alt text](image-2.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.fullFolderTree.png?inline=false)
 
 ## 3 Augmented dataset
 
@@ -86,7 +88,7 @@ This script will :
 * Reduce the dataset size to 90 crops (or a given number) if too many crops generated --> crops to be deleted are randomly choosen
 * Augment the dataset size to 90 crops if not enough crops generated --> make 45° rotations
 
-![alt text](image-4.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.classicalAugmentation.png?inline=false)
 
 TODO : make it generate only the needed number of crops instaed of deleting them after because it is time consuming
 
@@ -171,7 +173,7 @@ All the predictions will be saved in the same folder (GT_Masks) with GT masks to
 
 ## 5. Comparison with Masks instant Comparator
 
-On FIJI, open the script : [automatize_MiC.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/automatize_MiC.groovy?ref_type=heads)
+On FIJI, open the script : [5.automatize_MiC.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/5.automatize_MiC.groovy)
 
 This script will open every predictions in the folder "GT_masks" and compare them with the corresponding GT mask using MiC.
 
@@ -185,6 +187,6 @@ Use the jupyter notebook [6.data_analysis.ipynb](https://gitlab.epfl.ch/biop/pau
 
 Example : 
 
-![alt text](image-5.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.ExampleCurves.png?inline=false)
 
-![alt text](image-6.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/Study.examplePairGrid.png?inline=false)
