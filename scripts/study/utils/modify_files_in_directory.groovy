@@ -32,7 +32,7 @@ files.each { file ->
 files.each { file ->
     if (file.isFile()) {
         def name = file.getName()
-        if (!name.contains("16bit")) {
+        if (name.contains("16bit")) {
             println "Suppression du fichier : ${name}"
             file.delete()
         }

@@ -1,9 +1,9 @@
-// Définir les chemins
+// Pathways
 def path = "/home/biop/2.sub_datasets_GAN/cellpose/"
 def pathToSort = "/home/biop/1.images_to_sort/"
 def pix2pixBase = "/home/biop/2.sub_datasets_GAN/pix2pix/"
 
-// Étape 1 : Lister les dossiers contenant "group"
+// Step 1 : List folders named with "group"
 def listGroup = []
 new File(path).eachDir { dir ->
     if (dir.name.contains("group")) {
@@ -11,7 +11,7 @@ new File(path).eachDir { dir ->
     }
 }
 
-// Étape 2 : Pour chaque groupe, lister les fichiers de "train" qui ne contiennent pas "masks"
+// Step 2 : For each group, list "train" files named without "masks"
 def mapGroupToFiles = [:] // Map<group, List<String>>
 listGroup.each { group ->
     def cellposePath = new File("${path}/${group}/train/")
@@ -28,7 +28,7 @@ listGroup.each { group ->
     mapGroupToFiles[group] = listFile
 }
 
-// Étape 3 : Lister les images contenant "comb" dans "1.images_to_sort"
+// Step 3 : List images named with "comb" in "1.images_to_sort"
 def listComb = []
 new File(pathToSort).eachFile { file ->
     if (file.name.contains("comb")) {
@@ -36,7 +36,7 @@ new File(pathToSort).eachFile { file ->
     }
 }
 
-// Étape 4 : Pour chaque image "comb", vérifier si la première partie du nom correspond à un fichier dans un groupe
+// Step 4 : For each "comb" images, check if first split has a corresponding file in destination folder
 listComb.each { file ->
     def parts = file.name.split("_")
     if (parts.size() < 1) return
@@ -44,13 +44,12 @@ listComb.each { file ->
 
     mapGroupToFiles.each { group, fileList ->
         if (fileList.contains(baseName)) {
-            // Créer le dossier de destination s'il n'existe pas
             def destDir = new File("${pix2pixBase}/${group}")
             if (!destDir.exists()) {
                 destDir.mkdirs()
             }
 
-            // Copier le fichier
+            // Copy file
             def destFile = new File(destDir, file.name)
             destFile.bytes = file.bytes
             println "Copié : ${file.name} vers ${destDir.path}"
