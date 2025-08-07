@@ -1,25 +1,34 @@
 /*
 This script will : 
-	- connect to your dataset on OMERO
-	- open images from the dataset one by one 
-	You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
-	- for Training images :
-		- resize and downscale if needed 
-		- change the caracteristics (RGB, 8bits, 16bits, 32bits)
-		- crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
-		- generate corresponding label images and masks for the differents trainings.
-		- save them all in folders
-	- for Test images :
-		- resize and downscale if needed
-		- crop in 9 crops
-		
-		
-	/!\ Don't forget to change the number of fake masks you want to generate at the bottom of the script (in the kartoffel generator function)
+- Connect to your dataset on OMERO
+- Open images from the dataset one by one 
+
+/!\ You need to have annotated each images with a full image annotation named with path class :"Training" or " Test"
+
+- for Training images :
+	- Resize and downscale if needed 
+	- Change the caracteristics (RGB, 8bits, 16bits)
+	- Crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
+	- Generate corresponding label images and masks for the differents trainings : 
+		- X.tif : 			original crop
+		- X_masks.tif : 	label image of the original crop
+		- X_comb.tif : 		combinaison of the original crop and the mask of ROIs --> for pix2pix training
+	- save them all in the folder "1.images_to_sort"
+	
+- for Test images :
+	- resize and downscale if needed
+	- Change the caracteristics (RGB, 8bits, 16bits)
+	- Crop in 9 crops while exclude empty crops. Will return a list of valid crops from 0 to 8.
+	- Generate corresponding label images and masks for the differents trainings : 
+		- X.tif : 			original crop
+		- X_masks.tif : 	label image of the original crop
+	- save them all in the folder "1.test_images" 
+	
  */
 
-// variables :
+// variables : CHANGE THE VARIABLES HERE
 
-crop_size = 512 //the wanted size of the crop. Must be 128, 256, 512 etc
+crop_size = 256 //the wanted size of the crop. Must be 128, 256, 512 etc
 channel = 2 //the wanted channel of your image. The dataset used is specified in the main readme.md. 2 = High contrast DPC, 3 = Brightfield, 4 = EGFP, 5 = mCherry H2B
 
 //Output dir 
@@ -149,7 +158,6 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir, 
 	//select channel here
 	IJ.run("Make Substack...", "channels=${channel}");
 	def img16bit = IJ.getImage();
-	//IJ.run(img16bit, "Gray", ""); //Change the lookup table here
 	IJ.resetMinAndMax(img16bit);
 	IJ.run(img16bit, "RGB Color", ""); //pix2pix only support RGB images
 	def imgRGB = IJ.getImage();
@@ -204,7 +212,7 @@ def IPA (imp, imageName, image_wpr, user_client, hashmap, unsortedDir, testDir, 
 	IJ.run(mask_image, "Convert to Mask", "");
 	IJ.run(mask_image, "RGB Color", "");
 	
-	//First pix2pix, then cellpose, because if imageStatus=test, listCrop will be null
+	//First pix2pix, and then cellpose, because if imageStatus=test, listCrop will be null
 	def listCrop = save4pix2pix (imgRGB, mask_image, ds, hashmap, imageStatus, unsortedDir, testDir)
 	println ("image : ${id}, list crop : ${listCrop}");
 	save4cellpose (img16bit, label_image, ds, listCrop, imageStatus, unsortedDir, testDir)
@@ -223,7 +231,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			X = Math.floor(i % 3) * W;
 			Y = Math.floor(i / 3) * H;
 		
-			// CRéer une annotation rectangle
+			// Create a rectangle annotation
 			ij.gui.Roi square = new ij.gui.Roi(X, Y, W, H)
 
 	
@@ -235,7 +243,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			//check if crop contain enough nuclei
 			ImageProcessor ip = imgB.getProcessor()
 			int[] histogram = ip.getHistogram()
-			int blackPixels = histogram[0] // Nombre de pixels blancs (valeur 255)
+			int blackPixels = histogram[0] // Number of black pixels (value 0)
 			double blackPixelsProportion = (double) blackPixels / crop_size**2
 			println ("BPP of ${id}-${i} = ${blackPixelsProportion}")
 			if (blackPixelsProportion > 0.967) {
@@ -254,7 +262,7 @@ def save4pix2pix(img, mask_image, ds_factor, hashmap, imageStatus, unsortedDir, 
 			//combine
 			imgB.show()
 			imgA.show()
-			IJ.wait(50) // 50 ms pour laisser la fenêtre devenir active			
+			IJ.wait(50) // 50 ms = time to make the window activ			
 			IJ.run("Combine...", "stack1=[${imgA.getTitle()}] stack2=[${imgB.getTitle()}]");
 			def combImg = IJ.getImage();
 			if (imageStatus == "training") {

@@ -1,4 +1,3 @@
-
 // === Choisir le répertoire ===
 def path = new DirectoryChooser("Choisir le dossier à nettoyer").getDirectory()
 def dir = new File(path)
@@ -16,12 +15,24 @@ if (files == null || files.length == 0) {
 }
 
 
-// === Parcourir et supprimer selon les critères ===
+/* === Renommer des images ===
 files.each { file ->
     if (file.isFile()) {
         def name = file.getName()
-        
-        if (name.contains("flows")) {
+        if (!name.contains("16bit")) {
+        	newName = file.path
+        	newName = newName.replace("_16bit.tif", ".tif"
+            println "Renommer le fichier : ${name}"
+            file.renameTo newName
+        }
+    }
+}*/
+
+// === Supprimer des images ===
+files.each { file ->
+    if (file.isFile()) {
+        def name = file.getName()
+        if (!name.contains("16bit")) {
             println "Suppression du fichier : ${name}"
             file.delete()
         }

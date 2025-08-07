@@ -1,17 +1,22 @@
 /*
-This script is sorting images from a directory "image_to_sort" to sub-directories created in the mean time.
-Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
-	- "_16bit.tif" --> copied in sub_dataset/cellpose/group_X + replace "16bit.tif" by ".tif" to facilitate cellpose training
-	- "_masks.tif" --> copied in sub_dataset/cellpose/group_X
-	- "_comb.tif" --> copied in sub_dataset/pix2pix/group_X
-	- "_RGB.tif" --> not copied
-	- "_NB.tif" --> not copied
-The number of sub-directories will depend of the number of images in the original directory.
-For example, if you want 9 images per dir, be sure to have a number of images dividable by 9 and change the "currentIndex" value in the script
+ This script will : 
+ 
+	- Create as many sub-folders as you need to build your sub-datasets depending of how many crops you want per sub-folder.
+	**Example** : You have 90 crops in images_to_sort's folder and you want 9 crops in the first sub-folder, then 18 in the next, 27 in the next etc. Set the variable number_of_crops_per_folders to "9" and the script will compute how many folders it will need to create. In this case 10 = 90 / 9. 
+	- Look at every crops in ./1.images_to_sort/
+	- Copy crops in the right sub-folder : 
+		- X.tif --> copied in sub_dataset/cellpose/group_X/train
+		- X_masks.tif --> copied in sub_dataset/cellpose/group_X/train
+		- X_comb.tif --> copied in sub_dataset/pix2pix/group_X/train
 
-/!\ You must remove test images from image_to_sort before execute the script.
-
+> [!WARNING]
+> If you handpicked the test images from the 1.image_to_sort's folder, do not forget to remove these images from the training set. If you used the fullImageAnnotation "Test" no problem. 
  */
+
+//Variables : CHANGE THE VARIABLES 
+def number_of_crops_per_folders = 9
+
+
 def path = new File(new DirectoryChooser("Choose the main directory").getDirectory())
 def originalDir = new File("${path}/1.images_to_sort/")
 def outputDir = new File("${path}/2.sub_datasets/")
@@ -19,7 +24,7 @@ outputDir.mkdirs()
 
 def listId = [] as Set
 
-// Collecting image's id in list
+// Collecting crops's id in list
 originalDir.eachFile { file ->
     def parts = file.name.split('_')
     if (parts.size() < 2) return
@@ -32,20 +37,20 @@ originalDir.eachFile { file ->
 // Randomizeing IDs in list
 def listIdShuffled = listId.toList()
 Collections.shuffle(listIdShuffled)
-println "IDs mélangés : ${listIdShuffled}"
+println "IDs shuffled : ${listIdShuffled}"
 
 // Function to copy files
 def copyFile = { File src, File dest ->
     if (!src.exists()) {
-        println "Fichier non trouvé : ${src}"
+        println "File not found : ${src}"
     } else {
         dest.parentFile.mkdirs()
         src.withInputStream { is -> dest.withOutputStream { os -> os << is } }
     }
 }
 
-// Creating directories 
-def currentIndex = 9 // choose here the number of images per directories
+// Creating sub-folders 
+def currentIndex = number_of_crops_per_folders
 
 while (currentIndex <= listIdShuffled.size()) {
     def groupDirCellpose = new File(outputDir, "cellpose/group-${currentIndex}/train")
@@ -54,9 +59,9 @@ while (currentIndex <= listIdShuffled.size()) {
     groupDirPix2pix.mkdirs()
     def imagesToCopy = listIdShuffled.subList(0, currentIndex)
 
-    println "Création du groupe group-${currentIndex} avec ${imagesToCopy.size()} IDs"
+    println "Creation of group-${currentIndex} with ${imagesToCopy.size()} IDs"
 
-	// Copying files in the right directory
+	// Copying files in the right sub-folder
     imagesToCopy.each { id ->
         def basePath = originalDir.path + "/"
 
@@ -64,13 +69,13 @@ while (currentIndex <= listIdShuffled.size()) {
         def fileMasks = new File(basePath + "${id}_masks.tif")
         def fileComb = new File(basePath + "${id}_comb.tif")
 
-        copyFile(file16bit, new File(groupDirCellpose, "${id}.tif")) //change name here to facilitate cellpose training
+        copyFile(file16bit, new File(groupDirCellpose, "${id}.tif"))
         copyFile(fileMasks, new File(groupDirCellpose, "${id}_masks.tif"))
         copyFile(fileComb, new File(groupDirPix2pix, "${id}_comb.tif"))
     }
 
-    currentIndex += 9
+    currentIndex += number_of_crops_per_folders
 }
-println "fin du script"
+println "Done"
 
 import ij.io.DirectoryChooser

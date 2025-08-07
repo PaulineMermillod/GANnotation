@@ -44,6 +44,8 @@ for (gtFile in gtList) {
     }
 }
 
+println "Done"
+
 
 
 import ij.IJ

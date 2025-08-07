@@ -1,31 +1,19 @@
-import ij.*
-import ij.process.*
-import ij.measure.*
-import ij.plugin.*
-import ij.plugin.filter.*
-import ij.io.*
-import ij.gui.*
-import java.io.File
-
-// === PARAMS ===
+// Variables
 def image_size = 256
 def nuke_size = 20 //tips : 30 if image_size = 512
 def nuke_delta = 13
-def n_image = 81
+def n_image = 9 // ADAPT THE AMOUNT OF CROPS TO GENERATE
 def density_array = [15, 20, 35, 50]
 
-// === Functions ===
 def getLength = { int baseSize, int delta ->
     int sign = (Math.random() > 0.5) ? 1 : -1
     return baseSize + (int)(sign * delta * Math.random())
 }
 
-// === OUTPUT DIRECTORY ===
-def dir = new DirectoryChooser("Choose the output directory").getDirectory()
+def dir = new DirectoryChooser("Choose ./group-X/ directory").getDirectory()
 def savePath = new File(dir, "test")
 savePath.mkdirs()
 
-// === DENSITY LOGIC ===
 double density_step = (double)n_image / density_array.size()
 int density_index = 0
 
@@ -61,7 +49,7 @@ for (int c = 0; c < n_image; c++) {
         }
     }
 
-    // === CREATE COMBINED IMAGE ===
+    // combined crops
     ImagePlus combined = IJ.createImage("combined", "8-bit black", image_size*2, image_size, 1)
     ImageProcessor cp = combined.getProcessor()
 
@@ -72,13 +60,20 @@ for (int c = 0; c < n_image; c++) {
 
     combined.updateAndDraw()
 
-    // === SAVE ===
     IJ.saveAs(combined, "Tiff", "${savePath}/${c}.tif")
 
-    // Cleanup
     imgA.close()
     imgB.close()
     combined.close()
 }
 
 println "Done!"
+
+import ij.*
+import ij.process.*
+import ij.measure.*
+import ij.plugin.*
+import ij.plugin.filter.*
+import ij.io.*
+import ij.gui.*
+import java.io.File

@@ -1,18 +1,13 @@
 /*
-This script is sorting TEST images from a directory "test_images" to sub-directories created with the original script "Sort_images_for_cellpose&pix2pix".
-Images in the original directory have been pre-processessed with dataset_from_omero's script and have tags such as : 
-	- "_16bit.tif" --> copied in dataset/sub_dataset/cellpose/test
-	- "_masks.tif" --> copied in dataset/sub_dataset/cellpose/masks_GT
-	- "_comb.tif" --> not copied
-	- "_RGB.tif" --> not copied
-	- "_NB.tif" --> not copied
+This script will : 
+- Create "test" folders in every sub-folders created by the previous script.
+- Copy crops in the right sub-folder : 
+
+	- X.tif --> copied in sub_dataset/cellpose/group_X/test
+	- X_masks.tif --> copied in sub_dataset/cellpose/GT_masks
 	
-The script will copied the _16bit.tif images X time for predictions, and _masks.tif 1 time in masks_GT for MiC process
-The script will change the name of test images to facilitate data analysis after the predicitions.
-
-/!\ Add custom tags in the name of test images to facilitate data analysis in this script.
-
-TODO le script crée un dossier test dans le dossier GT_masks
+- Create "GT_masks" folder to contain the ground truth masks and the prediction masks of each models to compare them.
+- Create "cyto3" folder to contain test crops to predict with non-fintuned model cyto3
 
  */
 
@@ -29,7 +24,7 @@ originalDir.eachFile { file ->
 
 println listId
 
-//list directories
+//list folders
 def listOfDirectories = []
 
 if (directoriesDir.isDirectory()) {
@@ -50,7 +45,7 @@ def copyFile = { File src, File dest ->
     }
 }
 
-// Creating directories 
+// Creating sub-folders 
 def predGroup = new File(directoriesDir, "GT_masks")
 predGroup.mkdirs() // out of for loop because unique
 println "Création du groupe GT_masks"
@@ -82,7 +77,7 @@ for (dirName in listOfDirectories) {
 	// Copying files in the right directory
     listId.each { id ->
 		if (!id.endsWith("masks.tif")) {
-			def newName = id.replace(".tif", "_${dirName}.tif") //change name of the image to facilitate data analysis
+			def newName = id.replace(".tif", "_${dirName}.tif") 
 			copyFile(new File(originalDir, id), new File(testGroup, newName))
 		}
     }
