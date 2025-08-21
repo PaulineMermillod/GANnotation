@@ -1,8 +1,23 @@
-# gan for annotations
+# GANnotation
 
-Created by: Romain Guiet
+Created by: Pauline MERMILLOD, Romain GUIET, Arne SEITZ
 
 Gitlab URL: https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations
+
+GANnotation is a project to ease annotation effort using GenAI. This repository contains all the script and explanations needed to reproduce the experimentations done for the project. In the folder **script** you will find two sub-folders : **study** and **user**. 
+
+- **study** will allow you to reproduce the experimente and change parameters.
+
+- **user** will allow you to run the workflow on your dataset to ease your annotation effort. 
+
+>[!WARNING]
+>User workflow is still work in prgress and not usable. Feel free to use the study workflow instead.
+
+Enjoy !
+
+
+# 1. Data curation
+
 
 Data folder on BIOP server: 
 
@@ -10,8 +25,6 @@ Data folder on BIOP server:
 
 	MAC: smb:///sv-nas1.rcp.epfl.ch/ptbiop-raw/public/pauline.mermillod_PTBIOP/gan-for-annotations
 
-
-# 1. Data curation
 
 * Dataset : HeLa cells #157, acquired on PE-Operetta
 * Path : On WilyKat : `\\InSilico_Channels_DL\20210412_Romain_timelapse\TimeLapse2\20210904_TL2__2021-04-09T17_14_09-Measurement 1\Images\`
@@ -33,20 +46,19 @@ Data folder on BIOP server:
 # 2. Make annotations
 
 * On Cellpose, with different methods :
-	- by hand (Cellpose wand tool)
+	- by hand (QuPath brush tool)
 	- with SAM (Meta's Segment anything model)
 	- with StarDist
 
-* QuPath script to only annotate image with metadata "StarDist" : [Labeling_for_stardist_annotations.groovy](scripts/Labeling_for_stardist_annotations.groovy) 
+* QuPath script to only annotate image with metadata "StarDist" : [Labeling_for_stardist_annotations.groovy](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/study/utils/Labeling_for_stardist_annotations.groovy) 
+
 
 Visual comparaison of annotations quality : 
 
-![visual_comparaison_annotation_methods](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/visual_comparaison_annotation_methods.png)
+![alt text](image.png)
 
-* record annotation time and save it in images's metadatas
-* upload on OMERO
-* use Pivotable to make graph 
-[...]
+The left side was annotated with Stardist model, and the right side, with SAM. Blue arrows show the differences between the two methods. Stardist tends to divide shapes in several ROI because of the star-convex polygons used in this algorithm.
+otable to make graph 
 
 # 3. Compare models
 
@@ -102,13 +114,17 @@ This script :
 Example of dataset you need tp have at the end : 
 
 
-![alt text](image-4.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/image-4.png?inline=false)
 
 ## 4.4 Generate artificial images with pix2pix model
 
 First, we need to generate artificial masks with [kartoffel_generator.imj](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/blob/main/scripts/pix2pix/kartoffel_generator.ijm?ref_type=heads), then the pix2pix model will generate artificial microscopy images from the masks.
 
-![alt text](image-2.png)
+![alt text](https://gitlab.epfl.ch/biop/pauline.mermillod_ptbiop/gan-for-annotations/-/raw/main/ressources/image-2.png?inline=false)
+
+Full workflow : 
+
+![alt text](image-1.png)
 
 
 
@@ -119,20 +135,3 @@ First, we need to generate artificial masks with [kartoffel_generator.imj](https
 
 
 
-
-
-### code presentation
-
-```	java
-import mypackage
-```
-
-### hypertext link
-
-A groovy script to segement nuclei [Model_depending_annotations](scripts\Model_depending_annotations.groovy)
-
-### import image 
-
-This is terminal with biop-desktop running : 
-
-![a terminal screenhoot](resources/running_biop-desktop.png)
